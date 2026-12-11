@@ -258,6 +258,7 @@ details.how .tip{background:#fff6e8}
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -576,6 +577,19 @@ function makeBoat(ti){const raft=new THREE.Group(),crew=new THREE.Group();scene.
  const cm=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.7),new THREE.MeshLambertMaterial({color:tc,side:THREE.DoubleSide}));cm.position.x=0.56;cloth.add(cm);
  return{i:ti,rb:{x:0,z:0,vx:0,vz:0,hd:0,spin:0,sw:0,s:CPS[0]},raft,crew,band,potG,sledG,aura:(()=>{const a=new THREE.Mesh(new THREE.TorusGeometry(R*1.18,0.16,8,40),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:0.85}));a.rotation.x=Math.PI/2;a.position.y=0.45;a.visible=false;raft.add(a);return a})(),star:0,flag,cloth,slot:0,pen:0,penT:0,cp:0,inv:0,dead:false,deadT:0,stun:0,item:0,boost:0,fin:0,deaths:0,hits:0,hitsSeen:undefined,m:0,mul:1,fx:0,fz:0}}
 const boats=TEAMS.map((t,i)=>makeBoat(i));
+/* boia de banana 3D (modelos/boia.glb) no lugar da panela. Medidas do modelo: piso em y=0,139 até raio 0,36, tubo até raio 0,51 e topo em 0,207.
+   Na escala 4,6 o piso fica em y=0,3 (onde os bichos pisam) e o topo do tubo em 0,61, como a borda da panela. No Polo Norte continua o trenó. */
+const BOIA_S=4.6;
+function strapShader(U){return sh=>{sh.uniforms.teamCol=U.teamCol;sh.uniforms.teamAmt=U.teamAmt;
+ sh.fragmentShader='uniform vec3 teamCol;uniform float teamAmt;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {vec3 t=diffuseColor.rgb;float L=dot(t,vec3(0.3,0.59,0.11));float r=max(t.r,0.001);float w=(1.0-smoothstep(0.36,0.46,L))*smoothstep(0.15,0.28,t.b/r)*smoothstep(1.15,1.35,r/max(t.g,0.001));
+  diffuseColor.rgb=mix(t,teamCol*(0.45+L*2.2),w*teamAmt);}`)}}
+if(THREE.GLTFLoader)new THREE.GLTFLoader().load('modelos/boia.glb',gl=>{
+ gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(mt.map){mt.map.encoding=THREE.LinearEncoding;mt.needsUpdate=true}}});
+ boats.forEach((B,i)=>{const p=gl.scene.clone(true),U={teamCol:{value:new THREE.Color(TEAMS[i].c)},teamAmt:{value:0}};
+  p.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.onBeforeCompile=strapShader(U)}});
+  p.scale.setScalar(BOIA_S);p.position.y=0.3-0.139*BOIA_S;
+  B.potG.children.forEach(c=>c.visible=false);B.potG.add(p);B.boiaU=U})},undefined,e=>console.warn('boia não carregou, fica a panela',e));
 const RED=new THREE.Color('#ff1e1e');
 function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color),M=c=>new THREE.MeshPhongMaterial({color:c,shininess:40});
  const bm=M(base),buttM=new THREE.MeshPhongMaterial({color:base.clone(),shininess:80}),S=r=>new THREE.SphereGeometry(r,16,12);
@@ -608,7 +622,34 @@ function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color
   const t=add(new THREE.BoxGeometry(0.36,0.08,0.55),bm,0,0.5,-0.58);t.rotation.x=-0.5;
   for(const sx of[-0.4,0.4])add(S(0.14),bm,sx,0.72,0.1,0.5,1.2,1)}
  for(const sx of[-0.13,0.13])eyeAt(sx);
- g.userData={body,buttM,base,eyes,pupils,bm,orig:base.clone(),hat:null};return g}
+ g.userData={body,buttM,base,eyes,pupils,bm,orig:base.clone(),hat:null};
+ if(MK)monkeyInto(g);else mkPending.push(g);return g}
+/* macaco 3D (modelos/macaco.glb): sem esqueleto; olhos, bunda, braços, rabo e cabeça são peças separadas no Blender e o código mexe nelas */
+let MK=null;const mkPending=[],WHITE=new THREE.Color(1,1,1);
+function monkeyInto(g){const hat=g.userData.hat;g.children.slice().forEach(c=>{if(c!==hat)g.remove(c)});
+ const m=MK.clone(true),inner=new THREE.Group();m.scale.setScalar(1.5);inner.add(m);g.add(inner);
+ const P={},fur=[],furU={furCol:{value:new THREE.Color()},furAmt:{value:0}};
+ m.traverse(o=>{if(o.name)P[o.name]=o;if(o.isMesh){o.material=o.material.clone();if(o.name!=='bunda'&&!/^olho/.test(o.name)){fur.push(o.material);o.material.onBeforeCompile=furShader(furU)}}});
+ const eyes=[P.olho_esq,P.olho_dir];eyes.forEach(e=>e.userData.p0=e.position.clone());
+ g.userData={mk:true,body:inner,inner,buttM:P.bunda.material,buttO:P.bunda,base:WHITE.clone(),orig:WHITE.clone(),bm:{color:new THREE.Color()},fur,eyes,pupils:[],
+  armL:P.braco_esq,armR:P.braco_dir,tail:P.rabo,head:P.cabeca,hat,hatY:1.4,hatS:1.6,furU}}
+/* cor do pelo: troca só o marrom da textura (verde/vermelho entre ~0,3 e ~0,55) pela cor escolhida, mantendo a sombra.
+   A barriga, o rosto e as orelhas (claros, g/r > 0,6) e a boca e a língua (g/r < 0,27) ficam como estão. */
+function furShader(U){return sh=>{sh.uniforms.furCol=U.furCol;sh.uniforms.furAmt=U.furAmt;
+ sh.fragmentShader='uniform vec3 furCol;uniform float furAmt;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {vec3 t=diffuseColor.rgb;float gr=t.g/max(t.r,0.001);float w=smoothstep(0.26,0.32,gr)*(1.0-smoothstep(0.5,0.6,gr));
+  float L=dot(t,vec3(0.3,0.59,0.11))/0.42;diffuseColor.rgb=mix(t,min(furCol*L,vec3(1.0)),w*furAmt);}`)}}
+if(THREE.GLTFLoader)new THREE.GLTFLoader().load('modelos/macaco.glb',gl=>{
+ gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;const mt=o.material;if(mt.map){mt.map.encoding=THREE.LinearEncoding;mt.needsUpdate=true}}});
+ MK=gl.scene;mkPending.splice(0).forEach(monkeyInto);seats.forEach(st=>st.lookKey='')},undefined,e=>console.warn('macaco não carregou, ficam os bichos antigos',e));
+function animMonkey(u,st,i,strain,act){const b=st.bulge,sq=strain?0.08+b*0.06:0,walk=st.walking&&act,t=T*14+i;
+ u.inner.scale.set(1+sq,1-sq+0.03*Math.sin(T*3+i),1+sq);
+ u.eyes.forEach(e=>{e.scale.setScalar(1+b*0.9);e.position.z=e.userData.p0.z+b*0.035});
+ u.buttO.scale.setScalar(1+(st.on?0.07+0.05*Math.sin(T*40+i):0));
+ const sw=walk?Math.sin(t)*0.7:0,up=strain?0.35+b*0.25:0;
+ u.armL.rotation.set(sw-up,0,-up*0.6);u.armR.rotation.set(-sw-up,0,up*0.6);
+ u.tail.rotation.y=Math.sin(T*(st.on?18:4)+i)*(st.on?0.5:0.25);
+ u.head.rotation.set(-0.15*b,0,walk?Math.sin(t)*0.08:0)}
 /* visual: cor e chapéu */
 const COLS=[null,'#e85d75','#4fa3e0','#7bc950','#f2c935','#9b6bd6','#ff8a3d','#f4f1ea','#2b2b33'],HATS=['nenhum','boné','cartola','coroa','palha','laço','hélice'];
 function makeHat(h){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({color:c,shininess:50}),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
@@ -622,8 +663,9 @@ function makeHat(h){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({
   for(const sx of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.02,0.08),M(sx>0?'#f2c935':'#e04848'));b.position.x=sx*0.17;pr.add(b)}g.userData.prop=pr}
  return g}
 const DEFLOOK={c:0,h:0};
-function applyLook(st,lk,i){const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;u.base.copy(c);u.bm.color.copy(c);
- if(u.hat){st.ch.remove(u.hat);u.hat=null}if(lk.h>0){u.hat=makeHat(lk.h);u.hat.position.set(0,1.45,0.04);st.ch.add(u.hat)}
+function applyLook(st,lk,i){const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;
+ if(u.mk){u.furU.furCol.value.copy(c);u.furU.furAmt.value=COLS[lk.c]?1:0}else{u.base.copy(c);u.bm.color.copy(c)}
+ if(u.hat){st.ch.remove(u.hat);u.hat=null}if(lk.h>0){u.hat=makeHat(lk.h);u.hat.position.set(0,u.hatY||1.45,0.04);u.hat.scale.setScalar(u.hatS||1);st.ch.add(u.hat)}
  st.lookKey=lk.c+'-'+lk.h;const col=COLS[lk.c]||PL[i].color;const d=st.el.querySelector('.dot');if(d)d.style.background=col;if(st.tag)st.tag.style.borderColor=col}
 
 /* cocôs */
@@ -643,25 +685,17 @@ function puff(x,y,z,vx,vy,vz,col,big){const p=pool[pi++%pool.length];p.m.visible
 /* ---------- som ---------- */
 let AC=null,master=null,muted=false;
 /* sons dos peidos: arquivos em sons/ */
-/* peidos e água: o jogo pega tudo o que estiver em sons/peidos e sons/agua (o servidor lista) e sorteia */
-const SND={c1:'sons/peido-curto-1.mp3',spG:'sons/bsb-splash-grande.mp3',spP:'sons/bsb-splash-pequeno.mp3'},sndRaw={},sndBuf={},AGUA=[];
-const SND_PADRAO={peidos:['peido-longo.mp3','peido-longo-2.mp3','peido-curto-2.mp3','peido-curto-3.mp3'],agua:['riacho.mp3']};
-function loadSnd(k){fetch(SND[k]).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sndRaw[k]=b;decodeSnd(k)}}).catch(()=>{})}
-fetch('sons/lista.json',{cache:'no-store'}).then(r=>r.ok?r.json():SND_PADRAO).catch(()=>SND_PADRAO).then(L=>{const ok=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&/^[^\/]+\.(mp3|ogg|wav|m4a)$/i.test(n)).slice(0,200):[];
- ok(L.peidos).forEach((n,i)=>{SND['p'+i]='sons/peidos/'+encodeURIComponent(n);loadSnd('p'+i)});ok(L.agua).forEach((n,i)=>{SND['a'+i]='sons/agua/'+encodeURIComponent(n);AGUA.push('a'+i);loadSnd('a'+i)})});
-/* sorteio de peidos: curtos (toque rápido) e longos (segurando). Os arquivos baixados são cortados nos silêncios. */
+const SND={c1:'sons/peido-curto-1.mp3',
+ rio:'sons/bsb-riacho.mp3',spG:'sons/bsb-splash-grande.mp3',spP:'sons/bsb-splash-pequeno.mp3'},sndRaw={},sndBuf={};
+/* sorteio de peidos: curtos (toque rápido) e longos (segurando) */
 const SHORT=[],LONG=[];
-function segsOf(k,buf){const d=buf.getChannelData(0),sr=buf.sampleRate,win=Math.round(sr*0.01),n=Math.floor(d.length/win),env=new Float32Array(n);let pk=0;
- for(let w=0;w<n;w++){let m=0;for(let j=w*win;j<(w+1)*win;j++){const v=Math.abs(d[j]);if(v>m)m=v}env[w]=m;if(m>pk)pk=m}
- const th=pk*0.035,out=[];let a=-1,quiet=0;
- for(let w=0;w<=n;w++){const on=w<n&&env[w]>th;if(on){if(a<0)a=w;quiet=0}else if(a>=0){quiet++;if(quiet>=30||w===n){const b=w-quiet+1;if(b-a>=4){let sp=0;for(let q=a;q<b;q++)sp=Math.max(sp,env[q]);out.push({k,st:Math.max(0,a*0.01-0.005),en:Math.min(buf.duration,b*0.01+0.09),g:Math.min(4,0.85/Math.max(0.05,sp))})}a=-1;quiet=0}}}
- return out}
-/* cada arquivo da pasta peidos: se tiver vários peidos separados por silêncio, vira vários; curto (< 1 s) vai pro toque rápido, longo pro segurado */
-function addSegs(k,buf){if(k[0]!=='p')return;const put=sg=>{(sg.en-sg.st<1?SHORT:LONG).push(sg)};const sg=segsOf(k,buf);
- if(sg.length>=3){sg.forEach(put);return}const o=trimInfo(buf),d=buf.getChannelData(0);let pk=0;for(let i=Math.floor(o.st*buf.sampleRate);i<Math.min(d.length,o.en*buf.sampleRate);i++)pk=Math.max(pk,Math.abs(d[i]));
- put({k,st:o.st,en:o.en,g:Math.min(3,0.85/Math.max(0.1,pk))})}
-['c1','spG','spP'].forEach(loadSnd);
-function decodeSnd(k){if(!AC||!sndRaw[k]||sndBuf[k])return;const b=sndRaw[k];sndRaw[k]=null;try{AC.decodeAudioData(b,buf=>{sndOff[k]=trimInfo(buf);sndBuf[k]=buf;addSegs(k,buf);if(k[0]==='a')waterSnd()},()=>{})}catch(e){}}
+function addSegs(k,buf){const o=trimInfo(buf),sg={k,st:o.st,en:o.en,g:1};if(k[0]==='C')SHORT.push(sg);else if(k[0]==='L')LONG.push(sg)}
+function loadSnd(k){fetch(SND[k]).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sndRaw[k]=b;decodeSnd(k)}}).catch(()=>{})}
+for(const k in SND)loadSnd(k);
+/* peidos: o servidor lista o que tiver em sons/peidos-curtos e sons/peidos-longos; sem servidor, usa a lista abaixo */
+fetch('sons-lista').then(r=>r.ok?r.json():Promise.reject()).catch(()=>({curtos:['peido-curto-2.mp3','peido-curto-3.mp3','peido-curto-4.mp3','peido-curto-5.mp3','peido-curto-6.mp3'],longos:['peido-longo.mp3','peido-longo-2.mp3','peido-longo-3.mp3','peido-longo-4.mp3']}))
+ .then(l=>{[['C','peidos-curtos',l.curtos],['L','peidos-longos',l.longos]].forEach(([p,d,fs])=>(fs||[]).forEach((f,n)=>{const k=p+n;SND[k]='sons/'+d+'/'+encodeURIComponent(f);loadSnd(k)}))});
+function decodeSnd(k){if(!AC||!sndRaw[k]||sndBuf[k])return;const b=sndRaw[k];sndRaw[k]=null;try{AC.decodeAudioData(b,buf=>{sndOff[k]=trimInfo(buf);sndBuf[k]=buf;addSegs(k,buf);if(k==='rio')waterSnd()},()=>{})}catch(e){}}
 /* pula o silêncio do começo do arquivo: o som começa onde a onda começa */
 const sndOff={};
 function trimInfo(buf){const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}const th=pk*0.06;let a=0,b=d.length-1;
@@ -675,11 +709,11 @@ function playSeg(sg,i,vol,loop){const b=sndBuf[sg.k];if(!AC||!b)return null;cons
  if(loop){s.loopStart=sg.st;s.loopEnd=sg.en}const g=AC.createGain();g.gain.value=vol*sg.g;s.connect(g);g.connect(master);if(loop)s.start(0,sg.st);else s.start(0,sg.st,sg.en-sg.st);return{s,g,sg}}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 /* água correndo, baixinho, sem parar */
-let rio=null;function waterSnd(trocar){if(!AC)return;const ks=AGUA.filter(k=>sndBuf[k]);if(!ks.length||(rio&&!trocar))return;if(rio){stopSnd(rio,0.6);rio=null}const k=pick(ks),o=sndOff[k],s=AC.createBufferSource();s.buffer=sndBuf[k];s.loop=true;const lp=o.en-o.st>2;s.loopStart=lp?o.st+0.5:o.st;s.loopEnd=lp?o.en-0.5:o.en;
- const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(master);s.start(0,s.loopStart);rio={s,g}}
+let rio=null;function waterSnd(){if(!AC||rio||!sndBuf.rio)return;const o=sndOff.rio,s=AC.createBufferSource();s.buffer=sndBuf.rio;s.loop=true;s.loopStart=o.st+0.5;s.loopEnd=o.en-0.5;
+ const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(master);s.start(0,o.st+0.5);rio={s,g}}
 function waterVol(){if(!rio||!AC)return;const th=MAPS[MAP],mv=CFG.wvol==null?0.5:CFG.wvol,base=(mode==='play'||mode==='end'?0.32:0.18)*mv*(th.ice?0.6:1)*(1+0.6*storm.k);rio.g.gain.setTargetAtTime(base,AC.currentTime,0.4)}
 function stopSnd(x,fade){if(!x||!AC)return;try{const t=AC.currentTime;x.g.gain.setTargetAtTime(0,t,fade||0.04);x.s.stop(t+(fade||0.04)*6)}catch(e){}}
-/* apertou: o peido curto (2 ou 3, sorteado) sai na hora; segurou: entra o peido longo (1 ou 2, sorteado) até soltar */
+/* apertou: um peido curto sorteado sai na hora; segurou: entra um peido longo sorteado, em loop até soltar */
 const HOLD_MS=150;
 function fartSnd(i,on,vol){const f=fs[i]||(fs[i]={held:false,t0:0,long:null,short:null}),now=performance.now();
  if(on&&!f.held){f.held=true;f.t0=now;f.short=SHORT.length?playSeg(pick(SHORT),i,vol):null}
@@ -704,7 +738,7 @@ const sThrow=()=>blip(260,720,0.16,'triangle',0.3);
 const sHit=()=>{blip(240,50,0.35,'sawtooth',0.28);blip(110,40,0.4,'sine',0.45,0.03)};
 const sPick=()=>{blip(660,990,0.1,'square',0.12);blip(990,1320,0.12,'square',0.12,0.08)};
 const sCloud=()=>blip(180,90,0.5,'sine',0.3);
-const sBoost=i=>{if(!playBuf(Math.random()<0.5?'c2':'c3',i,1))blip(150,60,0.4,'sawtooth',0.3)};
+const sBoost=i=>{if(!(SHORT.length&&playSeg(pick(SHORT),i,1)))blip(150,60,0.4,'sawtooth',0.3)};
 /* ---------- estado ---------- */
 const score={w:Array(8).fill(0),l:Array(8).fill(0)};let lastWin=-1,finN=0;
 let mode='menu',nP=2,race=false,seats=[],poopCount=0,clock=0,T=0,lastThud=0,winner=-1,cdLast=99;
@@ -770,7 +804,7 @@ function start(){if(net.on&&!net.host)return;
  if(net.on){if(race&&net.order.length<2){$('#lmsg').textContent='A corrida precisa de pelo menos 2 jogadores na sala.';return}
   if(net.live)net.order=net.order.filter(p=>net.live.has(p));net.phase='lobby';hostNames();nP=Math.max(1,Math.min(capP(),net.order.length));net.phase='play';net.inGame=true;net.mySeat=0;show('#lobby',false)}
  else if(race&&nP<2)nP=2;
- buildWorld(MAP);audioInit();waterSnd(true);setupSeats();reset();mode='play';markMe();show('#menu',false);show('#end',false);show('#pause',false);if(!race)toast('Bora peidar!')}
+ buildWorld(MAP);audioInit();setupSeats();reset();mode='play';markMe();show('#menu',false);show('#end',false);show('#pause',false);if(!race)toast('Bora peidar!')}
 let toastT=0;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1300)}
 const say=(B,msg)=>toast(race?teamLabel(B.i)+': '+msg:msg);
 const SINK=['Ploft!','Furou a panela!','Ai, a feijoada!','Afundou!'];
@@ -1134,7 +1168,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
    if(B.penT>0&&B.pen===1&&Math.random()<dt*6)puff(rb.x+(Math.random()-0.5)*2,2.3,rb.z+(Math.random()-0.5)*2,0,0.8,0,STINK,0.7);
    if(B.boost>0&&mode==='play'){const s=rb.s;for(let q2=0;q2<2;q2++)puff(rb.x-tx[s]*2.4+(Math.random()-0.5),0.6,rb.z-tz[s]*2.4+(Math.random()-0.5),-tx[s]*7+(Math.random()-0.5)*2,0.6,-tz[s]*7+(Math.random()-0.5)*2,GAS,1.5)}}
   {const on=B.star>0&&!B.dead;B.aura.visible=on;if(on&&!paused){B.aura.scale.setScalar(1+0.08*Math.sin(T*14));B.aura.material.color.setHSL(0.12+0.05*Math.sin(T*9),1,0.6);if(Math.random()<dt*30)puff(rb.x+(Math.random()-0.5)*4,0.8+Math.random()*2,rb.z+(Math.random()-0.5)*4,0,1.2,0,GOLD,0.8)}}
-  B.raft.rotation.set(0,rb.hd+rb.spin,0);B.crew.rotation.set(0,rb.hd,0);if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
+  B.raft.rotation.set(0,rb.hd+rb.spin,0);B.crew.rotation.set(0,rb.hd,0);if(B.boiaU)B.boiaU.teamAmt.value=race?1:0;if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
  /* bichos: andar, bunda vermelha conforme o gás acaba, olhos esbugalhados, cocô */
  seats.forEach((st,i)=>{const B=boats[st.b],lk=lookFor(i);if(st.lookKey!==lk.c+'-'+lk.h)applyLook(st,lk,i);
   const hu=st.ch.userData.hat;if(hu&&hu.userData.prop&&!paused)hu.userData.prop.rotation.y+=dt*(st.on?28:6);
@@ -1142,9 +1176,10 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
   const tgt=strain*(0.55+(1-st.gas)*0.9+(st.lock?0.4:0)+(B.stun>0?0.5:0));if(!paused)st.bulge+=(tgt-st.bulge)*Math.min(1,dt*10);
   u.buttM.color.copy(u.base).lerp(RED,Math.min(1,(1-st.gas)*1.05+(st.on?0.08:0)));
   const shake=strain&&!paused?Math.sin(T*55+i)*0.05*(0.5+st.bulge):0;
+  if(u.mk){if(!paused)animMonkey(u,st,i,strain,act)}else{
   u.eyes.forEach(e=>{e.scale.setScalar(1+st.bulge*0.9);e.position.z=0.38+st.bulge*0.1});
   u.pupils.forEach(p=>p.scale.setScalar(Math.max(0.45,1-st.bulge*0.45)));
-  const sq=strain?0.08+st.bulge*0.06:0;u.body.scale.set(0.85*(1+sq),0.95*(1-sq)+0.03*Math.sin(T*3+i),0.8*(1+sq));
+  const sq=strain?0.08+st.bulge*0.06:0;u.body.scale.set(0.85*(1+sq),0.95*(1-sq)+0.03*Math.sin(T*3+i),0.8*(1+sq))}
   const hop=st.walking&&act?Math.abs(Math.sin(T*14+i))*0.14:0,dizzy=B.stun>0&&!paused?Math.sin(T*9+i)*0.35:0;
   st.ch.position.set(RS*Math.sin(st.phi),0.3+hop,-RS*Math.cos(st.phi));st.ch.rotation.set(shake*0.6,-st.phi+shake,dizzy);
   if(!act)fartKill(i);else fartSnd(i,st.on,0.75*LV[st.lv].s);

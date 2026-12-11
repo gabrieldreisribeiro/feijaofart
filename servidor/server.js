@@ -14,34 +14,38 @@ const MAX_ESTADO = 16 * 1024; // bytes de estado por jogador
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
   '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.m4a': 'audio/mp4',
-  '.json': 'application/json; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
 };
+
+// Peidos: o jogo pede /sons-lista e usa tudo o que estiver nessas pastas.
+const AUDIO = /\.(mp3|ogg|wav|m4a)$/i;
+function listarSons(pasta) {
+  try { return fs.readdirSync(path.join(PUBLIC, 'sons', pasta)).filter((f) => AUDIO.test(f)).sort(); } catch { return []; }
+}
 
 const server = http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end(); }
-  if (url === '/') url = '/index.html';
-  // lista os sons que estiverem nas pastas sons/peidos e sons/agua (é só soltar arquivos lá)
-  if (url === '/sons/lista.json') {
-    const ler = (pasta) => { try { return fs.readdirSync(path.join(PUBLIC, 'sons', pasta)).filter((n) => /\.(mp3|ogg|wav|m4a)$/i.test(n)).sort(); } catch { return []; } };
+  if (url === '/sons-lista') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end(JSON.stringify({ peidos: ler('peidos'), agua: ler('agua') }));
+    return res.end(JSON.stringify({ curtos: listarSons('peidos-curtos'), longos: listarSons('peidos-longos') }));
   }
+  if (url === '/') url = '/index.html';
   const arquivo = path.normalize(path.join(PUBLIC, url));
   if (!arquivo.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(arquivo, (erro, dados) => {
     if (erro) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não achei esse arquivo.'); }
     res.writeHead(200, {
       'Content-Type': TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': url.startsWith('/sons/') && !/^\/sons\/(peidos|agua)\//.test(url) ? 'public, max-age=86400' : 'no-cache',
+      'Cache-Control': url.startsWith('/sons/') && !url.startsWith('/sons/peidos-') ? 'public, max-age=86400' : 'no-cache',
     });
     res.end(dados);
   });

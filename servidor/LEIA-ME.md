@@ -37,17 +37,15 @@ No plano grátis o servidor "dorme" depois de um tempo parado, e a primeira visi
 
 - `server.js`: o servidor (páginas, sons e salas por WebSocket em `/ws`).
 - `public/index.html`: o jogo.
-- `public/sons/`: os sons dos peidos.
+- `public/sons/`: os sons do jogo.
+- `public/sons/peidos-curtos/`: peidos de toque rápido. Coloque quantos quiser (mp3, ogg, wav ou m4a).
+- `public/sons/peidos-longos/`: peidos de segurar o botão. Mesmo esquema.
+
+O jogo sorteia entre os arquivos dessas duas pastas. Depois de colocar ou tirar um arquivo, é só recarregar a página, sem reiniciar o servidor.
 
 O jogo é o mesmo da página do claude.ai. Lá ele usa as salas do claude.ai; aqui usa o servidor.
 
 ## Sons
 
-- **public/sons/peidos/**: solte aqui qualquer peido (mp3, ogg, wav ou m4a). O jogo pega todos e sorteia.
-  Até 1 segundo vira peido de toque rápido; mais longo vira o peido de segurar o botão.
-  Um arquivo com vários peidos separados por silêncio é cortado sozinho em vários.
-- **public/sons/agua/**: sons de água corrente. A cada partida o jogo sorteia um e toca em loop, baixinho.
-- **public/sons/peido-curto-1.mp3**: o som de quando o bicho faz cocô.
-- Basta recarregar a página do jogo depois de colocar ou tirar arquivos; não precisa reiniciar o servidor.
-
-O riacho (agua/riacho.mp3) e os splashes (bsb-splash-*.mp3) vêm do BigSoundBank (https://bigsoundbank.com), domínio público (CC0).
+Os arquivos `bsb-*.mp3` em `public/sons/` vêm do BigSoundBank (https://bigsoundbank.com) e são de domínio público (CC0):
+riacho (Small Stream #0823) e splashes (Splash Big #1519, Splash Small #1529).
