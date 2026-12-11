@@ -43,6 +43,11 @@ O jogo é o mesmo da página do claude.ai. Lá ele usa as salas do claude.ai; aq
 
 ## Sons
 
-Os arquivos `bsb-*.mp3` em `public/sons/` vêm do BigSoundBank (https://bigsoundbank.com) e são de domínio público (CC0):
-peidos (Farts #0866, Flatulence #0111, #0240, #0241, #1031, Pony flatulence #1834, #1855, Prout'cochons #1692),
-riacho (Small Stream #0823) e splashes (Splash Big #1519, Splash Small #1529).
+- **public/sons/peidos/**: solte aqui qualquer peido (mp3, ogg, wav ou m4a). O jogo pega todos e sorteia.
+  Até 1 segundo vira peido de toque rápido; mais longo vira o peido de segurar o botão.
+  Um arquivo com vários peidos separados por silêncio é cortado sozinho em vários.
+- **public/sons/agua/**: sons de água corrente. A cada partida o jogo sorteia um e toca em loop, baixinho.
+- **public/sons/peido-curto-1.mp3**: o som de quando o bicho faz cocô.
+- Basta recarregar a página do jogo depois de colocar ou tirar arquivos; não precisa reiniciar o servidor.
+
+O riacho (agua/riacho.mp3) e os splashes (bsb-splash-*.mp3) vêm do BigSoundBank (https://bigsoundbank.com), domínio público (CC0).

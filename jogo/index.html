@@ -643,21 +643,25 @@ function puff(x,y,z,vx,vy,vz,col,big){const p=pool[pi++%pool.length];p.m.visible
 /* ---------- som ---------- */
 let AC=null,master=null,muted=false;
 /* sons dos peidos: arquivos em sons/ */
-const SND={longo:'sons/peido-longo.mp3',longo2:'sons/peido-longo-2.mp3',c1:'sons/peido-curto-1.mp3',c2:'sons/peido-curto-2.mp3',c3:'sons/peido-curto-3.mp3',
- b0:'sons/bsb-peidos-varios.mp3',b1:'sons/bsb-peido-1.mp3',b2:'sons/bsb-peido-2.mp3',b3:'sons/bsb-peido-3.mp3',b4:'sons/bsb-peido-4.mp3',b5:'sons/bsb-peido-5.mp3',b6:'sons/bsb-peido-6.mp3',b7:'sons/bsb-peido-7.mp3',
- rio:'sons/bsb-riacho.mp3',spG:'sons/bsb-splash-grande.mp3',spP:'sons/bsb-splash-pequeno.mp3'},sndRaw={},sndBuf={};
+/* peidos e água: o jogo pega tudo o que estiver em sons/peidos e sons/agua (o servidor lista) e sorteia */
+const SND={c1:'sons/peido-curto-1.mp3',spG:'sons/bsb-splash-grande.mp3',spP:'sons/bsb-splash-pequeno.mp3'},sndRaw={},sndBuf={},AGUA=[];
+const SND_PADRAO={peidos:['peido-longo.mp3','peido-longo-2.mp3','peido-curto-2.mp3','peido-curto-3.mp3'],agua:['riacho.mp3']};
+function loadSnd(k){fetch(SND[k]).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sndRaw[k]=b;decodeSnd(k)}}).catch(()=>{})}
+fetch('sons/lista.json',{cache:'no-store'}).then(r=>r.ok?r.json():SND_PADRAO).catch(()=>SND_PADRAO).then(L=>{const ok=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&/^[^\/]+\.(mp3|ogg|wav|m4a)$/i.test(n)).slice(0,200):[];
+ ok(L.peidos).forEach((n,i)=>{SND['p'+i]='sons/peidos/'+encodeURIComponent(n);loadSnd('p'+i)});ok(L.agua).forEach((n,i)=>{SND['a'+i]='sons/agua/'+encodeURIComponent(n);AGUA.push('a'+i);loadSnd('a'+i)})});
 /* sorteio de peidos: curtos (toque rápido) e longos (segurando). Os arquivos baixados são cortados nos silêncios. */
 const SHORT=[],LONG=[];
 function segsOf(k,buf){const d=buf.getChannelData(0),sr=buf.sampleRate,win=Math.round(sr*0.01),n=Math.floor(d.length/win),env=new Float32Array(n);let pk=0;
  for(let w=0;w<n;w++){let m=0;for(let j=w*win;j<(w+1)*win;j++){const v=Math.abs(d[j]);if(v>m)m=v}env[w]=m;if(m>pk)pk=m}
  const th=pk*0.035,out=[];let a=-1,quiet=0;
- for(let w=0;w<=n;w++){const on=w<n&&env[w]>th;if(on){if(a<0)a=w;quiet=0}else if(a>=0){quiet++;if(quiet>=14||w===n){const b=w-quiet+1;if(b-a>=4){let sp=0;for(let q=a;q<b;q++)sp=Math.max(sp,env[q]);out.push({k,st:Math.max(0,a*0.01-0.005),en:Math.min(buf.duration,b*0.01+0.09),g:Math.min(4,0.85/Math.max(0.05,sp))})}a=-1;quiet=0}}}
+ for(let w=0;w<=n;w++){const on=w<n&&env[w]>th;if(on){if(a<0)a=w;quiet=0}else if(a>=0){quiet++;if(quiet>=30||w===n){const b=w-quiet+1;if(b-a>=4){let sp=0;for(let q=a;q<b;q++)sp=Math.max(sp,env[q]);out.push({k,st:Math.max(0,a*0.01-0.005),en:Math.min(buf.duration,b*0.01+0.09),g:Math.min(4,0.85/Math.max(0.05,sp))})}a=-1;quiet=0}}}
  return out}
-function addSegs(k,buf){if(k==='c2'||k==='c3'){const o=trimInfo(buf);SHORT.push({k,st:o.st,en:o.en,g:1});return}
- if(k==='longo'||k==='longo2'){const o=trimInfo(buf);LONG.push({k,st:o.st,en:o.en,g:1});return}
- if(k[0]!=='b')return;for(const sg of segsOf(k,buf)){const L=sg.en-sg.st;if(L<0.75)SHORT.push(sg);else if(L>=1.0)LONG.push(sg)}}
-for(const k in SND)fetch(SND[k]).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sndRaw[k]=b;decodeSnd(k)}}).catch(()=>{});
-function decodeSnd(k){if(!AC||!sndRaw[k]||sndBuf[k])return;const b=sndRaw[k];sndRaw[k]=null;try{AC.decodeAudioData(b,buf=>{sndOff[k]=trimInfo(buf);sndBuf[k]=buf;addSegs(k,buf);if(k==='rio')waterSnd()},()=>{})}catch(e){}}
+/* cada arquivo da pasta peidos: se tiver vários peidos separados por silêncio, vira vários; curto (< 1 s) vai pro toque rápido, longo pro segurado */
+function addSegs(k,buf){if(k[0]!=='p')return;const put=sg=>{(sg.en-sg.st<1?SHORT:LONG).push(sg)};const sg=segsOf(k,buf);
+ if(sg.length>=3){sg.forEach(put);return}const o=trimInfo(buf),d=buf.getChannelData(0);let pk=0;for(let i=Math.floor(o.st*buf.sampleRate);i<Math.min(d.length,o.en*buf.sampleRate);i++)pk=Math.max(pk,Math.abs(d[i]));
+ put({k,st:o.st,en:o.en,g:Math.min(3,0.85/Math.max(0.1,pk))})}
+['c1','spG','spP'].forEach(loadSnd);
+function decodeSnd(k){if(!AC||!sndRaw[k]||sndBuf[k])return;const b=sndRaw[k];sndRaw[k]=null;try{AC.decodeAudioData(b,buf=>{sndOff[k]=trimInfo(buf);sndBuf[k]=buf;addSegs(k,buf);if(k[0]==='a')waterSnd()},()=>{})}catch(e){}}
 /* pula o silêncio do começo do arquivo: o som começa onde a onda começa */
 const sndOff={};
 function trimInfo(buf){const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}const th=pk*0.06;let a=0,b=d.length-1;
@@ -671,8 +675,8 @@ function playSeg(sg,i,vol,loop){const b=sndBuf[sg.k];if(!AC||!b)return null;cons
  if(loop){s.loopStart=sg.st;s.loopEnd=sg.en}const g=AC.createGain();g.gain.value=vol*sg.g;s.connect(g);g.connect(master);if(loop)s.start(0,sg.st);else s.start(0,sg.st,sg.en-sg.st);return{s,g,sg}}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 /* água correndo, baixinho, sem parar */
-let rio=null;function waterSnd(){if(!AC||rio||!sndBuf.rio)return;const o=sndOff.rio,s=AC.createBufferSource();s.buffer=sndBuf.rio;s.loop=true;s.loopStart=o.st+0.5;s.loopEnd=o.en-0.5;
- const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(master);s.start(0,o.st+0.5);rio={s,g}}
+let rio=null;function waterSnd(trocar){if(!AC)return;const ks=AGUA.filter(k=>sndBuf[k]);if(!ks.length||(rio&&!trocar))return;if(rio){stopSnd(rio,0.6);rio=null}const k=pick(ks),o=sndOff[k],s=AC.createBufferSource();s.buffer=sndBuf[k];s.loop=true;const lp=o.en-o.st>2;s.loopStart=lp?o.st+0.5:o.st;s.loopEnd=lp?o.en-0.5:o.en;
+ const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(master);s.start(0,s.loopStart);rio={s,g}}
 function waterVol(){if(!rio||!AC)return;const th=MAPS[MAP],mv=CFG.wvol==null?0.5:CFG.wvol,base=(mode==='play'||mode==='end'?0.32:0.18)*mv*(th.ice?0.6:1)*(1+0.6*storm.k);rio.g.gain.setTargetAtTime(base,AC.currentTime,0.4)}
 function stopSnd(x,fade){if(!x||!AC)return;try{const t=AC.currentTime;x.g.gain.setTargetAtTime(0,t,fade||0.04);x.s.stop(t+(fade||0.04)*6)}catch(e){}}
 /* apertou: o peido curto (2 ou 3, sorteado) sai na hora; segurou: entra o peido longo (1 ou 2, sorteado) até soltar */
@@ -766,7 +770,7 @@ function start(){if(net.on&&!net.host)return;
  if(net.on){if(race&&net.order.length<2){$('#lmsg').textContent='A corrida precisa de pelo menos 2 jogadores na sala.';return}
   if(net.live)net.order=net.order.filter(p=>net.live.has(p));net.phase='lobby';hostNames();nP=Math.max(1,Math.min(capP(),net.order.length));net.phase='play';net.inGame=true;net.mySeat=0;show('#lobby',false)}
  else if(race&&nP<2)nP=2;
- buildWorld(MAP);audioInit();setupSeats();reset();mode='play';markMe();show('#menu',false);show('#end',false);show('#pause',false);if(!race)toast('Bora peidar!')}
+ buildWorld(MAP);audioInit();waterSnd(true);setupSeats();reset();mode='play';markMe();show('#menu',false);show('#end',false);show('#pause',false);if(!race)toast('Bora peidar!')}
 let toastT=0;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1300)}
 const say=(B,msg)=>toast(race?teamLabel(B.i)+': '+msg:msg);
 const SINK=['Ploft!','Furou a panela!','Ai, a feijoada!','Afundou!'];
