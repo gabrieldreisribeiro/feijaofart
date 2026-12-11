@@ -20,11 +20,24 @@ const TIPOS = {
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.glb': 'model/gltf-binary',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
 };
+
+// Peidos: o jogo pede /sons-lista e usa tudo o que estiver nessas pastas.
+const AUDIO = /\.(mp3|ogg|wav|m4a)$/i;
+function listarSons(pasta) {
+  try { return fs.readdirSync(path.join(PUBLIC, 'sons', pasta)).filter((f) => AUDIO.test(f)).sort(); } catch { return []; }
+}
 
 const server = http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end(); }
+  if (url === '/sons-lista') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ curtos: listarSons('peidos-curtos'), longos: listarSons('peidos-longos') }));
+  }
   if (url === '/') url = '/index.html';
   const arquivo = path.normalize(path.join(PUBLIC, url));
   if (!arquivo.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
@@ -32,7 +45,7 @@ const server = http.createServer((req, res) => {
     if (erro) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não achei esse arquivo.'); }
     res.writeHead(200, {
       'Content-Type': TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': url.startsWith('/sons/') ? 'public, max-age=86400' : 'no-cache',
+      'Cache-Control': url.startsWith('/sons/') && !url.startsWith('/sons/peidos-') ? 'public, max-age=86400' : 'no-cache',
     });
     res.end(dados);
   });

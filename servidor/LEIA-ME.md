@@ -37,12 +37,15 @@ No plano grátis o servidor "dorme" depois de um tempo parado, e a primeira visi
 
 - `server.js`: o servidor (páginas, sons e salas por WebSocket em `/ws`).
 - `public/index.html`: o jogo.
-- `public/sons/`: os sons dos peidos.
+- `public/sons/`: os sons do jogo.
+- `public/sons/peidos-curtos/`: peidos de toque rápido. Coloque quantos quiser (mp3, ogg, wav ou m4a).
+- `public/sons/peidos-longos/`: peidos de segurar o botão. Mesmo esquema.
+
+O jogo sorteia entre os arquivos dessas duas pastas. Depois de colocar ou tirar um arquivo, é só recarregar a página, sem reiniciar o servidor.
 
 O jogo é o mesmo da página do claude.ai. Lá ele usa as salas do claude.ai; aqui usa o servidor.
 
 ## Sons
 
 Os arquivos `bsb-*.mp3` em `public/sons/` vêm do BigSoundBank (https://bigsoundbank.com) e são de domínio público (CC0):
-peidos (Farts #0866, Flatulence #0111, #0240, #0241, #1031, Pony flatulence #1834, #1855, Prout'cochons #1692),
 riacho (Small Stream #0823) e splashes (Splash Big #1519, Splash Small #1529).
