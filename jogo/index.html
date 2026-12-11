@@ -287,7 +287,7 @@ const MAPS=[
   rock:0x6a6a4a,ball:0x8a3a2a,spike:0xf6ecd6,abyss:['#020803','#1d3a1a'],whirl:0x2a4a1a}];
 let worldSeed=0;let MAP=0;try{const v=Math.round(+localStorage.getItem('feijao-jato-mapa'));if(v>=0&&v<MAPS.length)MAP=v}catch(e){}
 let seed=20261210;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const R=2.0,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=5.6,K=1.1,CUR=3.4,GAS_USE=0.3,GAS_REGEN=0.26,WALK=2.6,MINSEP=0.8;
+const R=2.0,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,K=1.1,CUR=3.4,GAS_USE=0.3,GAS_REGEN=0.26,WALK=2.6,MINSEP=0.8;
 let FIN=FIN_C;
 const PL=[
  {name:'Tatá',kind:'tatu',what:'tatu',color:'#a08c74',keys:'A D · W',pitch:58},
@@ -1193,7 +1193,7 @@ function physicsBoat(B,dt){const rb=B.rb;let fx=B.fx,fz=B.fz;
  if(B.boost>0){B.boost-=dt;fx+=tx[rb.s]*16;fz+=tz[rb.s]*16}
  if(B.star>0){B.star=Math.max(0,B.star-dt);fx=fx*1.25+tx[rb.s]*11;fz=fz*1.25+tz[rb.s]*11}
  if(B.stun>0)B.stun-=dt;
- const s=rb.s,cu=CUR*Math.min(1.35,1+0.25*s/FIN_C);const ice=inIce(s),kk=ice?K*0.3:K,cc=(ice?1.2:cu)*(1-CLF[s]);let ax=(tx[s]*cc-rb.vx)*kk+fx,az=(tz[s]*cc-rb.vz)*kk+fz;
+ const s=rb.s,cu=CUR*Math.min(1.35,1+0.25*s/FIN_C);const ice=inIce(s),kk=ice?K*0.3:K,cc=ice?1.2:cu;let ax=(tx[s]*cc-rb.vx)*kk+fx,az=(tz[s]*cc-rb.vz)*kk+fz;
  {const sl=slopeAt(s);if(sl){ax-=tx[s]*13*sl;az-=tz[s]*13*sl}}
  if(storm.k&&MAPS[MAP].storm){const wf=MAPS[MAP].storm.wind*storm.k*storm.dir;ax+=nx[s]*wf;az+=nz[s]*wf}
  if(inCurrent(s,(rb.x-cx[s])*nx[s]+(rb.z-cz[s])*nz[s])){ax+=tx[s]*9;az+=tz[s]*9;if(Math.random()<dt*14)puff(rb.x+(Math.random()-0.5)*4,0.3,rb.z+(Math.random()-0.5)*4,-tx[s]*2,0.8,-tz[s]*2,SPLASH,0.8)}
