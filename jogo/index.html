@@ -45,6 +45,12 @@ body{font:16px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);background:line
 @media (pointer:coarse){.tb{display:flex}.keys{display:none}}
 #toast{top:28%;text-align:center;font:clamp(34px,7vw,68px)/1.05 'Lilita One',sans-serif;color:var(--gas);text-shadow:0 4px 0 #6a2b1f,0 0 20px rgba(0,0,0,.25);opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s;padding:0 12px}
 #toast.show{opacity:1;transform:scale(1)}
+#cd{top:50%;left:50%;width:min(42vw,250px);height:min(42vw,250px);transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}#cd[hidden]{display:none}
+#cd svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#cd circle{fill:rgba(42,23,20,.55);stroke-width:9}#cd .bg{stroke:rgba(255,255,255,.25)}#cd .fg{fill:none;stroke:var(--gas);stroke-linecap:round;stroke-dasharray:327}
+#cdn{position:relative;font:clamp(70px,16vw,140px)/1 'Lilita One',sans-serif;color:var(--gas);text-shadow:0 5px 0 #6a2b1f}
+#cd.go circle{opacity:0}#cd.go #cdn{font-size:clamp(44px,10vw,96px);color:#7bdc4a;white-space:nowrap}
+#cdn.pop{animation:cdpop .45s ease-out}@keyframes cdpop{0%{transform:scale(1.8);opacity:0}60%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,rgba(42,23,20,.15),rgba(42,23,20,.55))}
 .ov.show{display:flex}
 .card{background:var(--cream);border-radius:24px;padding:clamp(20px,4vw,34px);max-width:580px;width:100%;box-shadow:0 10px 0 #9c3f2c,0 30px 60px rgba(0,0,0,.35);max-height:100%;overflow:auto}
@@ -144,6 +150,7 @@ details.how .tip{background:#fff6e8}
 <div class="hud" id="items"></div>
 <div class="hud" id="spec" hidden><span class="chip">assistindo</span><button class="b" id="specl" aria-label="jogador anterior">◀</button><span class="chip" id="specn"></span><button class="b" id="specr" aria-label="próximo jogador">▶</button><button class="b" id="specx">Voltar à sala</button></div>
 <div class="hud" id="finbar" hidden><span class="chip" id="fintx"></span><button class="b" id="finl" aria-label="anterior">◀</button><button class="b" id="finr" aria-label="próximo">▶</button><button class="b go" id="giveup">Finalizar partida</button></div>
+<div class="hud" id="cd" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="cdring" cx="60" cy="60" r="52"/></svg><b id="cdn"></b></div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="seats"></div>
 
@@ -1157,7 +1164,11 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
  else if(mode==='play'){clock+=dt;physics(dt)}
  else if(mode==='menu')boats.forEach(B=>placeBoat(B,startS(B),startLat(B)));
  if(net.on&&net.host&&net.phase==='play')netHostTick();
- if(race&&mode==='play'){const n=clock<0?Math.ceil(-clock):0;if(n!==cdLast&&n<=3){cdLast=n;toast(n?String(n):'PEIDA!');if(n)blip(440,440,0.14,'square',0.18);else blip(880,880,0.35,'square',0.22)}}
+ {const cd=$('#cd'),on=race&&mode==='play'&&clock<1&&clock>-3;if(cd.hidden===on)cd.hidden=!on;
+  if(race&&mode==='play'){const n=clock<0?Math.ceil(-clock):0;
+   if(on&&n)$('#cdring').style.strokeDashoffset=(327*(-clock-(n-1))).toFixed(1);
+   if(n!==cdLast&&n<=3){cdLast=n;const el=$('#cdn');el.textContent=n?String(n):'VAI! PEIDA!';cd.classList.toggle('go',!n);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+    if(n)blip(523,523,0.18,'square',0.2);else{blip(1047,1047,0.5,'square',0.22);blip(784,1568,0.25,'triangle',0.15)}}}}
  /* panelas */
  for(const B of boats){if(!active(B)||(race&&B.fin&&mode==='play')){B.raft.visible=B.crew.visible=false;continue}const rb=B.rb;
   if(!paused&&!guest){const dh=Math.atan2(Math.sin(head(rb.s)-rb.hd),Math.cos(head(rb.s)-rb.hd));rb.hd+=dh*Math.min(1,dt*3);rb.sw*=Math.exp(-1.5*dt);rb.spin+=rb.sw*dt;if(B.dead)rb.spin+=dt*7}
