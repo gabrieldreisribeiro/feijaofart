@@ -25,7 +25,21 @@ No Render: crie outro Web Service com Root Directory `rodinha`, Build Command `n
 | Pular | E | Y | Y ou LB |
 | Usar arma | S | G | B ou X |
 
+## Bichos
+
+Macaco (modelo 3D), capivara, sapo, pinguim, tatu, preguiça, quati e tucano. Escolha no menu, em "Seu bicho", junto com a cor e o chapéu.
+
 ## Armas (das caixas com ?)
+
+Cada caixa dá uma arma. As de tiro têm munição: quando acaba, dá pra pegar outra numa caixa.
+
+- Metralhadora de tinta: 30 tiros, segure o botão.
+- Escopeta de água: 6 tiros, espalha.
+- Bazuca de confete: 3 tiros, explode.
+
+Levar dano demais (uma bazuca, uma bexiga teleguiada ou uma rajada) derruba: a cadeira voa pra um lado e o bicho pro outro, e ele volta no mesmo ponto da pista depois de 2 segundos.
+
+Armas de um uso:
 
 - Bexiga d'água: atira pra frente e deixa o outro tonto.
 - Torta na cara: o outro empurra fraquinho por uns segundos.
@@ -34,6 +48,10 @@ No Render: crie outro Web Service com Root Directory `rodinha`, Build Command `n
 - Espuma escorregadia: fica pra trás, quem passar fica tonto.
 - Turbo: acelera.
 - Estrela: invencível e mais rápido por 6 segundos.
+
+## Pista
+
+Rampas listradas lançam a cadeira: use pra pular os buracos. Também tem subidas, trechos estreitos, curvas com espinhos e as armadilhas do Feijão (portão, hélice, cerca, catavento, bolas e barras de espinho).
 
 ## Arquivos
 
