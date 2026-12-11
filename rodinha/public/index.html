@@ -665,10 +665,13 @@ function makeBoat(ti){const raft=new THREE.Group(),crew=new THREE.Group();scene.
  const back=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.95,0.08),stM);back.position.set(0,1.45,-0.62);back.rotation.x=-0.12;chair.add(back);
  const foot=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.06,0.3),frM);foot.position.set(0,0.3,0.78);chair.add(foot);
  const flag=new THREE.Group();flag.visible=false;crew.add(flag);
+ const gun=new THREE.Group(),gunM=new THREE.MeshPhongMaterial({color:0xff3d8b,shininess:90}),gk=new THREE.MeshLambertMaterial({color:0x2a2730});gun.position.set(0.42,1.45,0.55);crew.add(gun);gun.visible=false;
+ {const b=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.26,0.9),gunM);b.position.z=0.2;gun.add(b);const br=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.6,8),gk);br.rotation.x=Math.PI/2;br.position.z=0.85;gun.add(br);
+  const h=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.32,0.16),gk);h.position.set(0,-0.25,-0.1);h.rotation.x=0.3;gun.add(h);const t=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.3,10),gunM);t.position.set(0,0.22,0.15);gun.add(t)}
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,3.4,6),new THREE.MeshLambertMaterial({color:0x5a4030}));pole.position.y=1.5;flag.add(pole);
  const cloth=new THREE.Group();cloth.position.y=2.85;flag.add(cloth);
  const cm=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.7),new THREE.MeshLambertMaterial({color:tc,side:THREE.DoubleSide}));cm.position.x=0.56;cloth.add(cm);
- return{i:ti,wheels,jy:0,jv:0,rb:{x:0,z:0,vx:0,vz:0,hd:0,spin:0,sw:0,s:CPS[0]},raft,crew,band,potG,sledG,aura:(()=>{const a=new THREE.Mesh(new THREE.TorusGeometry(R*1.18,0.16,8,40),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:0.85}));a.rotation.x=Math.PI/2;a.position.y=0.45;a.visible=false;raft.add(a);return a})(),star:0,flag,cloth,slot:0,pen:0,penT:0,cp:0,inv:0,dead:false,deadT:0,stun:0,item:0,boost:0,fin:0,deaths:0,hits:0,hitsSeen:undefined,m:0,mul:1,fx:0,fz:0}}
+ return{i:ti,wheels,gun,gunM,gunK:0,ammo:0,dmg:0,ko:0,jy:0,jv:0,rb:{x:0,z:0,vx:0,vz:0,hd:0,spin:0,sw:0,s:CPS[0]},raft,crew,band,potG,sledG,aura:(()=>{const a=new THREE.Mesh(new THREE.TorusGeometry(R*1.18,0.16,8,40),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:0.85}));a.rotation.x=Math.PI/2;a.position.y=0.45;a.visible=false;raft.add(a);return a})(),star:0,flag,cloth,slot:0,pen:0,penT:0,cp:0,inv:0,dead:false,deadT:0,stun:0,item:0,boost:0,fin:0,deaths:0,hits:0,hitsSeen:undefined,m:0,mul:1,fx:0,fz:0}}
 const boats=TEAMS.map((t,i)=>makeBoat(i));
 /* boia de banana 3D (modelos/boia.glb) no lugar da cadeira. Medidas do modelo: piso em y=0,139 até raio 0,36, tubo até raio 0,51 e topo em 0,207.
    Na escala 4,6 o piso fica em y=0,3 (onde os bichos pisam) e o topo do tubo em 0,61, como a borda da cadeira. No Polo Norte continua o trenó. */
@@ -684,6 +687,20 @@ if(false)new THREE.GLTFLoader().load('modelos/boia.glb',gl=>{
   p.scale.setScalar(BOIA_S);p.position.y=0.3-0.139*BOIA_S;
   B.potG.children.forEach(c=>c.visible=false);B.potG.add(p);B.boiaU=U})},undefined,e=>console.warn('boia não carregou, fica a cadeira',e));
 const RED=new THREE.Color('#ff1e1e');
+const GUN={8:{ammo:30,cd:0.11,spd:46,col:0xff3d8b,stun:0.2,push:2.2,spread:0.05,n:1,dmg:9,msg:'levou rajada de tinta!'},
+ 9:{ammo:6,cd:0.65,spd:36,col:0x47b8ff,stun:0.5,push:3.5,spread:0.2,n:6,dmg:14,msg:'levou jato d\'água!'},10:{ammo:3,cd:1.1}};
+const rollGun=B=>{const r=Math.random();return r<0.55?(r<0.25?8:r<0.45?9:10):rollItem(B)};
+const bulG=new THREE.SphereGeometry(0.16,8,6),buls=[];for(let k=0;k<60;k++){const m=new THREE.Mesh(bulG,new THREE.MeshBasicMaterial({color:0xffffff}));m.visible=false;scene.add(m);buls.push({m,on:false,k:8,x:0,y:0,z:0,vx:0,vz:0,t:0,s:0,own:0})}
+const setBul=b=>b.m.material.color.setHex(GUN[b.k]?GUN[b.k].col:0xffffff);
+function fireGun(B,it){const G=GUN[it],rb=B.rb,h=rb.hd,y0=Yat(rb.s,rb.x,rb.z)+1.5;
+ for(let n=0;n<G.n;n++){const b=buls.find(b=>!b.on);if(!b)break;const a=h+(Math.random()-0.5)*2*G.spread;
+  Object.assign(b,{on:true,own:B.i,k:it,x:rb.x+Math.sin(h)*1.5,z:rb.z+Math.cos(h)*1.5,y:y0,vx:Math.sin(a)*G.spd+rb.vx,vz:Math.cos(a)*G.spd+rb.vz,t:0,s:rb.s});setBul(b)}
+ blip(it===8?900:420,it===8?300:120,it===8?0.05:0.18,'square',it===8?0.07:0.13)}
+function updBuls(dt){for(const b of buls){if(!b.on)continue;b.t+=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.s=locate(b.x,b.z,b.s);b.y=Yat(b.s,b.x,b.z)+1.5;if(b.t>0.9){b.on=false;continue}
+ for(const B of boats){if(B.i===b.own||!active(B)||B.dead||B.fin)continue;if(Math.hypot(B.rb.x-b.x,B.rb.z-b.z)<R+0.35&&Math.abs(b.y-1.5-Yat(B.rb.s,B.rb.x,B.rb.z)-(B.jy||0))<1.6){b.on=false;
+   if(B.inv<=0&&!(B.star>0)){const G=GUN[b.k],sp=Math.hypot(b.vx,b.vz)||1,ang=Math.atan2(b.vx,b.vz);if(B.stun<=0.05)hitBoat(B,G.stun,G.msg,G.dmg,ang);else{B.dmg=(B.dmg||0)+G.dmg;B.hits++;if(B.dmg>=100)knock(B,ang)}if(!B.dead){B.rb.vx+=b.vx/sp*G.push;B.rb.vz+=b.vz/sp*G.push}}break}}}}
+/* nocaute: a cadeira voa pra um lado, o bicho pro outro */
+function knock(B,ang,msg){if(B.dead||mode!=='play')return;B.dmg=0;B.dead=true;B.deadT=2;B.ko=ang||Math.random()*6.28;B.stun=0;B.boost=0;B.jy=0;B.jv=0;sBoom();say(B,msg||'voou longe!')}
 function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color),M=c=>new THREE.MeshPhongMaterial({color:c,shininess:40});
  const bm=M(base),buttM=new THREE.MeshPhongMaterial({color:base.clone(),shininess:80}),S=r=>new THREE.SphereGeometry(r,16,12);
  const add=(geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(sx)o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o};
@@ -905,7 +922,7 @@ const SINK=['Tchibum!','Caiu na água!','Splash!','Mergulhou!'];
 function boom(B){const rb=B.rb;for(let k=0;k<40;k++){const a=Math.random()*6.28,sp=3+Math.random()*5;puff(rb.x,0.8,rb.z,Math.cos(a)*sp,1+Math.random()*3,Math.sin(a)*sp,k%3?GAS:BROWN,2)}}
 function splat(B){const rb=B.rb;for(let k=0;k<26;k++){const a=Math.random()*6.28,sp=1+Math.random()*3;puff(rb.x+Math.cos(a),1.3,rb.z+Math.sin(a),Math.cos(a)*sp,1+Math.random()*2,Math.sin(a)*sp,k%4?BROWN:STINK,1.3)}}
 function die(B,msg){if(B.dead||mode!=='play')return;B.dead=true;B.deadT=1.4;B.deaths++;B.stun=0;B.boost=0;sPlop();boom(B);say(B,msg||SINK[B.deaths%4])}
-function respawnBoat(B){B.jy=0;B.jv=0;placeBoat(B,Math.min(CPS[B.cp]+3,N-1),(B.slot%4-1.5)*2.4);B.inv=2.6;crewOf(B).forEach(st=>{st.gas=1;st.lock=false})}
+function respawnBoat(B){if(B.ko){const s0=Math.max(CPS[B.cp],Math.min(N-1,B.rb.s));B.ko=0;placeBoat(B,s0,0);B.inv=2;B.jy=0;B.jv=0;return}B.jy=0;B.jv=0;placeBoat(B,Math.min(CPS[B.cp]+3,N-1),(B.slot%4-1.5)*2.4);B.inv=2.6;crewOf(B).forEach(st=>{st.gas=1;st.lock=false})}
 function finish(B){if(mode!=='play')return;
  if(race){if(B.fin)return;B.fin=++finN;B.ft=clock;B.rb.vx=B.rb.vz=0;B.boost=0;
   if(B.fin===1){winner=B.i;toast('👑 '+teamLabel(B.i,true)+' venceu!')}else toast(teamLabel(B.i,true)+' chegou em '+B.fin+'º');sChime();
@@ -945,6 +962,7 @@ const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 /* ---------- itens da corrida ---------- */
 const PEN=[null,{n:'prisão de ventre',t:4},{n:'diarreia',t:6}];
 const IT=[null,{n:'Bexiga d\'água',e:'🎈'},{n:'Espuma escorregadia',e:'🫧'},{n:'Turbo',e:'⚡'},{n:'Bexiga teleguiada',e:'🎯'},{n:'Torta na cara',e:'🥧'},{n:'Bomba de confete',e:'🎉'},{n:'Estrela',e:'⭐'}],GRV=18;
+IT[8]={n:'Metralhadora de tinta',e:'🔫'};IT[9]={n:'Escopeta de água',e:'💦'};IT[10]={n:'Bazuca de confete',e:'🚀'};
 const boxes=[];
 function bBoxes(){boxes.length=0;const mk=bad=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
   g.fillStyle=bad?'#e8c02a':'#f2c935';g.fillRect(0,0,128,128);g.strokeStyle=bad?'#6b8a1a':'#b8901a';g.lineWidth=10;g.strokeRect(5,5,118,118);
@@ -981,13 +999,15 @@ const sBad=()=>{blip(300,80,0.5,'sawtooth',0.25);blip(90,60,0.6,'sine',0.4,0.1)}
 function penalize(B){if(B.star>0)return;B.pen=Math.random()<0.5?1:2;B.penT=PEN[B.pen].t;B.penSeen=(B.penSeen||0)+1;sBad();say(B,B.pen===1?'pneu murcho! sem empurrar um tempo':'escorregando! empurra fraquinho')}
 function eggSplat(p){sSplash();for(let k=0;k<12;k++)puff(p.x,0.6,p.z,(Math.random()-0.5)*5,1+Math.random()*2,(Math.random()-0.5)*5,Math.random()<0.5?EGGC:STINK,1.1)}
 function explode(x,z,own){sBoom();for(let k=0;k<50;k++){const a=Math.random()*6.28,v=3+Math.random()*9;puff(x,0.8,z,Math.cos(a)*v,1+Math.random()*6,Math.sin(a)*v,Math.random()<0.5?BROWN:GAS,2.2)}
- for(const B of boats){if(!active(B)||B.dead||B.fin||B.i===own||B.inv>0||B.star>0)continue;const dx=B.rb.x-x,dz=B.rb.z-z,d=Math.hypot(dx,dz);if(d>7.5)continue;const f=(1-d/7.5)*10/Math.max(0.5,d);hitBoat(B,1.4,'chuva de confete!');B.rb.vx+=dx*f;B.rb.vz+=dz*f}}
-function hitBoat(B,t,msg){if(B.star>0)return;B.stun=Math.max(B.stun,t);B.rb.vx*=0.3;B.rb.vz*=0.3;B.rb.sw+=(Math.random()<0.5?-1:1)*9;B.boost=0;B.hits++;sHit();splat(B);say(B,msg)}
+ for(const B of boats){if(!active(B)||B.dead||B.fin||B.i===own||B.inv>0||B.star>0)continue;const dx=B.rb.x-x,dz=B.rb.z-z,d=Math.hypot(dx,dz);if(d>7.5)continue;const f=(1-d/7.5)*10/Math.max(0.5,d);hitBoat(B,1.4,'chuva de confete!',d<4?100:60,Math.atan2(dx,dz));if(!B.dead){B.rb.vx+=dx*f;B.rb.vz+=dz*f}}}
+function hitBoat(B,t,msg,dmg=35,ang){if(B.star>0||B.dead)return;B.dmg=(B.dmg||0)+dmg;if(B.dmg>=100){B.hits++;knock(B,ang??Math.atan2(B.rb.vx,B.rb.vz)+Math.PI);return}B.stun=Math.max(B.stun,t);B.rb.vx*=0.3;B.rb.vz*=0.3;B.rb.sw+=(Math.random()<0.5?-1:1)*9;B.boost=0;B.hits++;sHit();splat(B);say(B,msg)}
 function splashPoop(p){sSplash();const i=locate(p.x,p.z,p.s),lat=(p.x-cx[i])*nx[i]+(p.z-cz[i])*nz[i];
  for(let k=0;k<8;k++)puff(p.x,0.3,p.z,(Math.random()-0.5)*4,1+Math.random()*2,(Math.random()-0.5)*4,SPLASH,1);
  if(Math.abs(lat)<W[i]/2-0.5)spawnPoop(p.x,0.4,p.z,p.vx*0.15,0.5,p.vz*0.15,p.own,i)}
 /* o cocô sai pra onde a bunda aponta; se o outro time estiver mais ou menos nessa direção, ele mira */
-function useItem(B,st,k){const it=B.item;if(!it||B.stun>0)return;B.item=0;const rb=B.rb;seatDir(st);st.ux=Math.sin(rb.hd);st.uz=Math.cos(rb.hd);const bx=rb.x+st.ux*(RS+0.6),bz=rb.z+st.uz*(RS+0.6);
+function useItem(B,st,k){const it0=B.item;if(!it0||B.stun>0)return;
+ if(it0>=8){if(T<(B.cd||0))return;B.cd=T+GUN[it0].cd;B.ammo=(B.ammo||1)-1;if(B.ammo<=0){B.item=0;B.ammo=0;say(B,'acabou a munição!')}if(it0!==10){fireGun(B,it0);return}}else B.item=0;
+ const it=it0===10?6:it0;const rb=B.rb;seatDir(st);st.ux=Math.sin(rb.hd);st.uz=Math.cos(rb.hd);const bx=rb.x+st.ux*(RS+0.6),bz=rb.z+st.uz*(RS+0.6);
  if(it===7){B.star=6;crewOf(B).forEach(s=>{s.gas=1;s.lock=false});B.pen=0;B.penT=0;B.stun=0;sStar();say(B,'Estrela! Invencível!');return}
  if(it===3){B.boost=1.8;crewOf(B).forEach(s=>{s.gas=1;s.lock=false});sBoost(k);say(B,'Turbo!');return}
  if(it===2){const c=clouds.find(c=>!c.on)||clouds[0];Object.assign(c,{on:true,x:rb.x-st.ux*4,z:rb.z-st.uz*4,life:0,own:B.i,s:rb.s});c.g.visible=true;sCloud();say(B,'Soltou espuma!');return}
@@ -1002,14 +1022,14 @@ function updBoxes(dt){for(const b of boxes)if(b.down>0)b.down=Math.max(0,b.down-
  for(const B of boats){if(!active(B)||B.dead)continue;const rb=B.rb;
   for(const b of boxes){if(b.down>0||(b.k===0&&!race)||Math.abs(b.s-rb.s)>6)continue;
    if(Math.hypot(b.x-rb.x,b.z-rb.z)<R+0.9){b.down=b.k?14:5;for(let k=0;k<8;k++)puff(b.x,1.1,b.z,(Math.random()-0.5)*4,1+Math.random()*2,(Math.random()-0.5)*4,b.k?STINK:GAS,1);
-    if(b.k)penalize(B);else if(!B.item){B.item=rollItem(B);sPick();say(B,'pegou '+IT[B.item].n+'!')}}}}}
-function updItems(dt){
+    if(b.k)penalize(B);else if(!B.item){B.item=rollGun(B);B.ammo=GUN[B.item]?GUN[B.item].ammo:1;sPick();say(B,'pegou '+IT[B.item].n+'!')}}}}}
+function updItems(dt){updBuls(dt);
  for(const p of pjs){if(!p.on)continue;p.t+=dt;p.s=locate(p.x,p.z,p.s);
   if(p.homing){const tg=boats[p.tg],k=Math.min(1,p.t/p.T);p.x=p.sx+(tg.rb.x-p.sx)*k;p.z=p.sz+(tg.rb.z-p.sz)*k;p.y=1.2+10*Math.sin(Math.PI*k)*(1-k*0.2);
-   if(k>=1){p.on=false;p.m.visible=false;if(!tg.dead&&tg.inv<=0)hitBoat(tg,1.9,'bexiga na cabeça!');else splashPoop(p)}continue}
+   if(k>=1){p.on=false;p.m.visible=false;if(!tg.dead&&tg.inv<=0)hitBoat(tg,1.9,'bexiga na cabeça!',100);else splashPoop(p)}continue}
   p.vy-=GRV*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-  for(const B of boats){if(B.i===p.own||!active(B)||B.dead)continue;if(p.y<2.4&&Math.hypot(B.rb.x-p.x,B.rb.z-p.z)<R+0.7){p.on=false;p.m.visible=false;if(p.kind===6)explode(p.x,p.z,p.own);else if(B.inv<=0&&!(B.star>0)){if(p.kind===5){hitBoat(B,1.0,'torta na cara!');B.pen=2;B.penT=5;B.penSeen=(B.penSeen||0)+1;eggSplat(p)}else hitBoat(B,1.6,'levou bexiga d\'água!')}break}}
-  if(p.on&&p.y<=0.15){p.on=false;p.m.visible=false;if(p.kind===6)explode(p.x,p.z,p.own);else if(p.kind===5)eggSplat(p);else splashPoop(p)}}
+  for(const B of boats){if(B.i===p.own||!active(B)||B.dead)continue;if(p.y-Yat(p.s,p.x,p.z)<2.4&&Math.hypot(B.rb.x-p.x,B.rb.z-p.z)<R+0.7){p.on=false;p.m.visible=false;if(p.kind===6)explode(p.x,p.z,p.own);else if(B.inv<=0&&!(B.star>0)){if(p.kind===5){hitBoat(B,1.0,'torta na cara!');B.pen=2;B.penT=5;B.penSeen=(B.penSeen||0)+1;eggSplat(p)}else hitBoat(B,1.6,'levou bexiga d\'água!')}break}}
+  if(p.on&&p.y<=0.15+Yat(p.s,p.x,p.z)){p.on=false;p.m.visible=false;if(p.kind===6)explode(p.x,p.z,p.own);else if(p.kind===5)eggSplat(p);else splashPoop(p)}}
  for(const c of clouds){if(!c.on)continue;c.life+=dt;c.s=locate(c.x,c.z,c.s);
   if(c.life>10){c.on=false;c.g.visible=false;continue}
   for(const B of boats){if(!active(B)||(B.i===c.own&&c.life<3)||B.dead||B.inv>0||B.star>0)continue;if(Math.hypot(B.rb.x-c.x,B.rb.z-c.z)<R+2.4){c.on=false;c.g.visible=false;hitBoat(B,1.5,'escorregou na espuma!');break}}}
@@ -1138,10 +1158,10 @@ function renderLobby(){if(!net.on)return;const ord=net.order||[],cap=capP(),tm=n
 const r2=v=>Math.round(v*100)/100;
 function netHostTick(){hostNames();if(net.endAt&&mode==='end'&&performance.now()-net.endAt>7000){net.endAt=0;hostToLobby();return}
  net.room.presence({role:'host',ph:'play',mp:MAP,sd:worldSeed,sc:score.w,sl:score.l,lw:lastWin,md:race?1:0,ts:teamSize,nt:numTeams,tm:net.teams,n:nP,pl:net.order,nm:net.names,lk:net.looks,g:{t:r2(T),m:mode.startsWith('pause')?'pause':mode,c:r2(clock),pc:poopCount,w:winner,r:race?1:0,
- b:boats.map(B=>[r2(B.rb.x),r2(B.rb.z),r2(B.rb.vx),r2(B.rb.vz),r2(B.rb.hd),r2(B.rb.spin),B.rb.s,B.cp,B.deaths,r2(B.inv),B.dead?r2(B.deadT):-1,r2(B.stun),B.item,r2(B.boost),B.hits,B.pen,r2(B.penT),B.fin||0,r2(B.ft||0),r2(B.star||0),r2(B.jy||0)]),
+ b:boats.map(B=>[r2(B.rb.x),r2(B.rb.z),r2(B.rb.vx),r2(B.rb.vz),r2(B.rb.hd),r2(B.rb.spin),B.rb.s,B.cp,B.deaths,r2(B.inv),B.dead?r2(B.deadT):-1,r2(B.stun),B.item,r2(B.boost),B.hits,B.pen,r2(B.penT),B.fin||0,r2(B.ft||0),r2(B.star||0),r2(B.jy||0),B.ammo||0,B.dead&&B.ko?r2(B.ko):0]),
  st:seats.map(s=>[r2(s.phi),r2(s.gas),s.lock?1:0,s.on?1:0,s.lv,s.pk||0,s.want?1:0]),
  pp:poops.filter(p=>p.on).map(p=>[r2(p.m.position.x),r2(p.m.position.y),r2(p.m.position.z)]),
- pj:race?pjs.filter(p=>p.on).map(p=>[r2(p.x),r2(p.y),r2(p.z),p.kind]):[],
+ pj:race?pjs.filter(p=>p.on).map(p=>[r2(p.x),r2(p.y),r2(p.z),p.kind]):[],bu:race?buls.filter(b=>b.on).map(b=>[r2(b.x),r2(b.y),r2(b.z),b.k]):[],
  cl:race?clouds.filter(c=>c.on).map(c=>[r2(c.x),r2(c.z),r2(c.life)]):[],
  bx:boxes.map(b=>b.down>0?1:0).join('')}}).catch(()=>{})}
 let lastInp='';
@@ -1159,7 +1179,7 @@ function applySnap(dt){const g=net.hs;if(!g)return;const k=Math.min(1,dt*12);
   const gx=num(a[0]),gz=num(a[1]);if(Math.hypot(gx-rb.x,gz-rb.z)>8){rb.x=gx;rb.z=gz}else{rb.x+=(gx-rb.x)*k;rb.z+=(gz-rb.z)*k}
   rb.vx=num(a[2]);rb.vz=num(a[3]);rb.hd=angLerp(rb.hd,num(a[4]),k);rb.spin=angLerp(rb.spin,num(a[5]),k);rb.s=Math.max(0,Math.min(N-1,Math.round(num(a[6]))));
   const cpn=Math.round(num(a[7]));if(cpn>B.cp){say(B,'Checkpoint!');sChime()}B.cp=cpn;
-  {const fn=Math.max(0,Math.round(num(a[17])));if(fn&&!B.fin){sChime();toast(fn===1?'👑 '+teamLabel(B.i,true)+' venceu!':teamLabel(B.i,true)+' chegou em '+fn+'º')}B.fin=fn;B.ft=num(a[18]);B.star=num(a[19]);B.jy=num(a[20])}
+  {const fn=Math.max(0,Math.round(num(a[17])));if(fn&&!B.fin){sChime();toast(fn===1?'👑 '+teamLabel(B.i,true)+' venceu!':teamLabel(B.i,true)+' chegou em '+fn+'º')}B.fin=fn;B.ft=num(a[18]);B.star=num(a[19]);B.jy=num(a[20]);B.ammo=Math.round(num(a[21]));B.ko=num(a[22])}
   const d=Math.round(num(a[8]));if(d>B.deaths){sPlop();boom(B);say(B,SINK[d%4])}B.deaths=d;
   B.inv=num(a[9]);const dd=num(a[10]);B.dead=dd>=0;B.deadT=Math.max(0,dd);B.stun=num(a[11]);
   const it=Math.max(0,Math.min(4,Math.round(num(a[12]))));if(it&&it!==B.item&&myTeam()===bi)sPick();B.item=it;B.boost=num(a[13]);
@@ -1180,6 +1200,7 @@ function applySnap(dt){const g=net.hs;if(!g)return;const k=Math.min(1,dt*12);
  const pp=Array.isArray(g.pp)?g.pp:[];
  poops.forEach((p,q)=>{const a=Array.isArray(pp[q])?pp[q]:null;if(!a){p.on=false;p.m.visible=false;return}const x=num(a[0]),y=num(a[1]),z=num(a[2]),mp=p.m.position;
   if(!p.on||Math.hypot(x-mp.x,z-mp.z)>3){mp.set(x,y,z);p.m.scale.setScalar(1.35);p.life=0}else{mp.x+=(x-mp.x)*k;mp.y+=(y-mp.y)*k;mp.z+=(z-mp.z)*k}p.on=true;p.m.visible=true});
+ {const bu=Array.isArray(g.bu)?g.bu:[];buls.forEach((b,q)=>{const a=Array.isArray(bu[q])?bu[q]:null;if(!a){b.on=false;return}const kk=Math.round(num(a[3]));if(b.k!==kk||!b.on){b.k=GUN[kk]?kk:8;setBul(b)}b.on=true;b.x=num(a[0]);b.y=num(a[1]);b.z=num(a[2])})}
  const pj=Array.isArray(g.pj)?g.pj:[];
  pjs.forEach((p,q)=>{const a=Array.isArray(pj[q])?pj[q]:null;if(!a){p.on=false;p.m.visible=false;return}setKind(p,Math.round(num(a[3])));const x=num(a[0]),y=num(a[1]),z=num(a[2]);
   if(!p.on||Math.hypot(x-p.x,z-p.z)>6){p.x=x;p.y=y;p.z=z}else{p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k}if(!p.on)sThrow();p.on=true;p.m.visible=true});
@@ -1191,7 +1212,7 @@ function applySnap(dt){const g=net.hs;if(!g)return;const k=Math.min(1,dt*12);
 function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0});
  seats.forEach((st,k)=>{const B=boats[st.b],inp=input(k),ok=!B.dead&&!B.fin;st.want=inp.f&&ok;
   if(inp.i&&!st.iPrev&&ok&&!held&&!(B.jy>0)&&B.stun<=0&&mode==='play'){B.jv=9.5;B.jy=0.01;sJump()}st.iPrev=inp.i;
-  if(inp.u&&!st.uPrev&&race&&!held&&ok)useItem(B,st,k);st.uPrev=inp.u;
+  if(inp.u&&(!st.uPrev||B.item===8)&&race&&!held&&ok)useItem(B,st,k);st.uPrev=inp.u;
   if(race&&inp.gv&&mode==='play'&&lastLeft()===B)endRace();
   const dir=ok&&!held&&B.stun<=0&&mode==='play'?(inp.l?1:0)-(inp.r?1:0):0;st.walking=false;st.phi=0;
   if(dir)B.rb.hd+=dir*TURN*dt*(B.jy>0?0.5:1);
@@ -1203,7 +1224,7 @@ function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0});
  for(const B of boats){if(!active(B)||mode!=='play')continue;if(B.dead){B.deadT-=dt;if(B.deadT<=0)respawnBoat(B)}else if(!held&&!B.fin)physicsBoat(B,dt)}
  if(!held&&mode==='play'){updBoxes(dt);if(race){collideBoats();updItems(dt)}}
  boats.forEach(B=>{if(B.penT>0)B.penT=Math.max(0,B.penT-dt)})}
-function physicsBoat(B,dt){const rb=B.rb;let fx=B.fx,fz=B.fz;
+function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt);let fx=B.fx,fz=B.fz;
  if(B.jy>0||B.jv>0){B.jv-=24*dt;B.jy=Math.max(0,B.jy+B.jv*dt);if(B.jy===0){B.jv=0;sLand()}}
  if(B.boost>0){B.boost-=dt;fx+=tx[rb.s]*16;fz+=tz[rb.s]*16}
  if(B.star>0){B.star=Math.max(0,B.star-dt);fx=fx*1.25+tx[rb.s]*11;fz=fz*1.25+tz[rb.s]*11}
@@ -1245,11 +1266,11 @@ const vD=new THREE.Vector3(),vL=new THREE.Vector3(),dEl=$('#deaths'),pfill=$('#p
 const avgA=k=>{const L=boats.filter(active);return L.reduce((a,B)=>a+B.rb[k],0)/Math.max(1,L.length)};
 function itemKeys(b){if(net.on)return keyName(CFG.p[0].u);return PL.slice(0,nP).map((p,i)=>teamOf(i)===b&&CFG.p[i]?keyName(CFG.p[i].u):null).filter(Boolean).join(' ou ')}
 function renderItems(){const t=net.on?myTeam():-2;
- itEls.forEach((el,b)=>{const B=boats[b],on=race&&mode!=='menu'&&active(B)&&(t===-2||t===b),key=on?B.item+'|'+itemKeys(b)+'|'+teamLabel(b):'';
+ itEls.forEach((el,b)=>{const B=boats[b],on=race&&mode!=='menu'&&active(B)&&(t===-2||t===b),key=on?B.item+'|'+B.ammo+'|'+itemKeys(b)+'|'+teamLabel(b):'';
   if(on){const V=nViews>1?views.slice(0,nViews).find(v=>v.B===B):views[0],pos=V?Math.round(V.x*innerWidth+10)+','+Math.round((1-V.y-V.h)*innerHeight+(V.y+V.h>0.99?50:8)):'10,50';
    if(el.dataset.p!==pos){el.dataset.p=pos;const[l,tp]=pos.split(',');el.style.left=l+'px';el.style.top=tp+'px'}}
   if(el.dataset.k===key)return;el.dataset.k=key;el.classList.toggle('show',on);if(!on)return;
-  el.style.borderColor=TEAMS[b].c;el.innerHTML=`<b>${B.item?IT[B.item].e:''}</b><div><span>${B.item?IT[B.item].n:esc(teamLabel(b))+': sem item'}</span><small>${B.item?'use com '+esc(itemKeys(b)):'passe numa caixa ?'}</small></div>`})}
+  el.style.borderColor=TEAMS[b].c;el.innerHTML=`<b>${B.item?IT[B.item].e:''}</b><div><span>${B.item?IT[B.item].n+(GUN[B.item]?' · '+B.ammo+(B.ammo===1?' tiro':' tiros'):''):esc(teamLabel(b))+': sem arma'}</span><small>${B.item?(B.item===8?'segure ':'use com ')+esc(itemKeys(b)):'passe numa caixa ?'}</small></div>`})}
 let last=performance.now();
 function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padState=readPads();
  waterTex.offset.y-=dt*0.17;curTex.offset.y-=dt*1.6;obs.forEach(o=>o.upd(T));whirls.forEach(o=>o.upd(T));
@@ -1275,7 +1296,12 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
    if(B.boost>0&&mode==='play'){const s=rb.s;for(let q2=0;q2<2;q2++)puff(rb.x-tx[s]*2.4+(Math.random()-0.5),0.6,rb.z-tz[s]*2.4+(Math.random()-0.5),-tx[s]*7+(Math.random()-0.5)*2,0.6,-tz[s]*7+(Math.random()-0.5)*2,GAS,1.5)}}
   {const on=B.star>0&&!B.dead;B.aura.visible=on;if(on&&!paused){B.aura.scale.setScalar(1+0.08*Math.sin(T*14));B.aura.material.color.setHSL(0.12+0.05*Math.sin(T*9),1,0.6);if(Math.random()<dt*30)puff(rb.x+(Math.random()-0.5)*4,0.8+Math.random()*2,rb.z+(Math.random()-0.5)*4,0,1.2,0,GOLD,0.8)}}
   {const s=rb.s,lt=(rb.x-cx[s])*nx[s]+(rb.z-cz[s])*nz[s],E=W[s]/2,o=CLF[s]>0.5&&!B.dead?Math.max(0,(Math.abs(lt)-(E-R))/(2*R)):0,a=-Math.sign(lt)*Math.min(0.6,o*1.1),b=-Math.atan(slopeAt(s));
-  const rx=a*tx[s]+b*nx[s],rz=a*tz[s]+b*nz[s];B.raft.rotation.order=B.crew.rotation.order='ZXY';B.raft.rotation.set(rx,rb.hd+rb.spin,rz);B.crew.rotation.set(rx,rb.hd,rz)}if(B.boiaU)B.boiaU.teamAmt.value=race?1:0;if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
+  const rx=a*tx[s]+b*nx[s],rz=a*tz[s]+b*nz[s];B.raft.rotation.order=B.crew.rotation.order='ZXY';B.raft.rotation.set(rx,rb.hd+rb.spin,rz);B.crew.rotation.set(rx,rb.hd,rz)}
+  B.gun.visible=B.item>=8&&!B.dead;if(B.gun.visible&&B.gunK!==B.item){B.gunK=B.item;B.gunM.color.setHex(GUN[B.item].col);B.gun.scale.set(1,1,B.item===10?1.6:B.item===9?1.25:1)}
+  if(B.dead&&B.ko){const t=Math.min(1.25,2-B.deadT),a1=B.ko+0.7,a2=B.ko-0.7,y0=Yat(rb.s,rb.x,rb.z),h1=Math.max(-2.5,8*t-11*t*t),h2=Math.max(-2.5,10*t-11*t*t);
+   B.raft.visible=B.crew.visible=true;B.raft.scale.setScalar(1);B.crew.scale.setScalar(1);
+   B.raft.position.set(rb.x+Math.sin(a1)*6*t,y0+h1,rb.z+Math.cos(a1)*6*t);B.raft.rotation.set(t*7,rb.hd+t*5,t*3);
+   B.crew.position.set(rb.x+Math.sin(a2)*8*t,y0+h2,rb.z+Math.cos(a2)*8*t);B.crew.rotation.set(-t*9,rb.hd-t*6,t*5)}if(B.boiaU)B.boiaU.teamAmt.value=race?1:0;if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
  /* bichos: andar, bunda vermelha conforme o gás acaba, olhos esbugalhados, cocô */
  seats.forEach((st,i)=>{const B=boats[st.b],lk=lookFor(i);if(st.lookKey!==lk.c+'-'+lk.h)applyLook(st,lk,i);
   const hu=st.ch.userData.hat;if(hu&&hu.userData.prop&&!paused)hu.userData.prop.rotation.y+=dt*(st.on?28:6);
@@ -1300,6 +1326,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
    else{p.s=locate(m.position.x,m.position.z,p.s);{const ic=inIce(p.s)?0:inCurrent(p.s,(m.position.x-cx[p.s])*nx[p.s]+(m.position.z-cz[p.s])*nz[p.s])?2.6:1;p.v.x+=(tx[p.s]*CUR*ic-p.v.x)*dt;p.v.z+=(tz[p.s]*CUR*ic-p.v.z)*dt}m.position.x+=p.v.x*dt;m.position.z+=p.v.z*dt;m.position.y=0.08+0.07*Math.sin(T*2.4+p.life)-Math.max(0,p.life-20)*0.3;m.rotation.y+=dt*0.5;m.rotation.z=0.12*Math.sin(T*1.7+p.life)}
    if(p.life>22){p.on=false;m.visible=false}}
   else for(const p of poops)if(p.on)p.m.rotation.y+=dt*0.5;
+  for(const b of buls){b.m.visible=b.on;if(b.on)b.m.position.set(b.x,b.y,b.z)}
   for(const p of pjs)if(p.on){p.m.position.set(p.x,p.y,p.z);p.m.rotation.x+=dt*9;p.m.rotation.z+=dt*5;if(Math.random()<dt*20)puff(p.x,p.y,p.z,0,0.3,0,SPLASH,0.4)}
   for(const c of clouds)if(c.on){c.g.position.set(c.x,0,c.z);const q=1+0.08*Math.sin(T*3+c.x);c.g.scale.set(q,1/q,q);c.g.rotation.y+=dt*0.4;c.mat.opacity=0.55*Math.max(0,Math.min(1,(10-c.life)/2))}
   for(const b of boxes){const on=(race||b.k===1)&&!(b.down>0);b.m.visible=on;if(on){b.m.rotation.set(0.4,T*1.6+b.x,0);b.m.position.y=1.1+0.2*Math.sin(T*2.4+b.z)}}
