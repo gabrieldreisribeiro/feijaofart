@@ -19,6 +19,7 @@ const TIPOS = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary',
 };
 
 const server = http.createServer((req, res) => {

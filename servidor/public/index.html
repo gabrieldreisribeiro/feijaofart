@@ -258,6 +258,7 @@ details.how .tip{background:#fff6e8}
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -608,7 +609,27 @@ function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color
   const t=add(new THREE.BoxGeometry(0.36,0.08,0.55),bm,0,0.5,-0.58);t.rotation.x=-0.5;
   for(const sx of[-0.4,0.4])add(S(0.14),bm,sx,0.72,0.1,0.5,1.2,1)}
  for(const sx of[-0.13,0.13])eyeAt(sx);
- g.userData={body,buttM,base,eyes,pupils,bm,orig:base.clone(),hat:null};return g}
+ g.userData={body,buttM,base,eyes,pupils,bm,orig:base.clone(),hat:null};
+ if(MK)monkeyInto(g);else mkPending.push(g);return g}
+/* macaco 3D (modelos/macaco.glb): sem esqueleto; olhos, bunda, braços, rabo e cabeça são peças separadas no Blender e o código mexe nelas */
+let MK=null;const mkPending=[],WHITE=new THREE.Color(1,1,1);
+function monkeyInto(g){const hat=g.userData.hat;g.children.slice().forEach(c=>{if(c!==hat)g.remove(c)});
+ const m=MK.clone(true),inner=new THREE.Group();m.scale.setScalar(1.5);inner.add(m);g.add(inner);
+ const P={},fur=[];m.traverse(o=>{if(o.name)P[o.name]=o;if(o.isMesh){o.material=o.material.clone();if(o.name!=='bunda'&&!/^olho/.test(o.name))fur.push(o.material)}});
+ const eyes=[P.olho_esq,P.olho_dir];eyes.forEach(e=>e.userData.p0=e.position.clone());
+ g.userData={mk:true,body:inner,inner,buttM:P.bunda.material,buttO:P.bunda,base:WHITE.clone(),orig:WHITE.clone(),bm:{color:new THREE.Color()},fur,eyes,pupils:[],
+  armL:P.braco_esq,armR:P.braco_dir,tail:P.rabo,head:P.cabeca,hat,hatY:1.4,hatS:1.6}}
+if(THREE.GLTFLoader)new THREE.GLTFLoader().load('modelos/macaco.glb',gl=>{
+ gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;const mt=o.material;if(mt.map){mt.map.encoding=THREE.LinearEncoding;mt.needsUpdate=true}}});
+ MK=gl.scene;mkPending.splice(0).forEach(monkeyInto);seats.forEach(st=>st.lookKey='')},undefined,e=>console.warn('macaco não carregou, ficam os bichos antigos',e));
+function animMonkey(u,st,i,strain,act){const b=st.bulge,sq=strain?0.08+b*0.06:0,walk=st.walking&&act,t=T*14+i;
+ u.inner.scale.set(1+sq,1-sq+0.03*Math.sin(T*3+i),1+sq);
+ u.eyes.forEach(e=>{e.scale.setScalar(1+b*0.9);e.position.z=e.userData.p0.z+b*0.035});
+ u.buttO.scale.setScalar(1+(st.on?0.07+0.05*Math.sin(T*40+i):0));
+ const sw=walk?Math.sin(t)*0.7:0,up=strain?0.35+b*0.25:0;
+ u.armL.rotation.set(sw-up,0,-up*0.6);u.armR.rotation.set(-sw-up,0,up*0.6);
+ u.tail.rotation.y=Math.sin(T*(st.on?18:4)+i)*(st.on?0.5:0.25);
+ u.head.rotation.set(-0.15*b,0,walk?Math.sin(t)*0.08:0)}
 /* visual: cor e chapéu */
 const COLS=[null,'#e85d75','#4fa3e0','#7bc950','#f2c935','#9b6bd6','#ff8a3d','#f4f1ea','#2b2b33'],HATS=['nenhum','boné','cartola','coroa','palha','laço','hélice'];
 function makeHat(h){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({color:c,shininess:50}),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
@@ -622,8 +643,9 @@ function makeHat(h){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({
   for(const sx of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.02,0.08),M(sx>0?'#f2c935':'#e04848'));b.position.x=sx*0.17;pr.add(b)}g.userData.prop=pr}
  return g}
 const DEFLOOK={c:0,h:0};
-function applyLook(st,lk,i){const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;u.base.copy(c);u.bm.color.copy(c);
- if(u.hat){st.ch.remove(u.hat);u.hat=null}if(lk.h>0){u.hat=makeHat(lk.h);u.hat.position.set(0,1.45,0.04);st.ch.add(u.hat)}
+function applyLook(st,lk,i){const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;
+ if(u.mk)u.fur.forEach(m=>m.color.copy(WHITE).lerp(c,COLS[lk.c]?0.45:0));else{u.base.copy(c);u.bm.color.copy(c)}
+ if(u.hat){st.ch.remove(u.hat);u.hat=null}if(lk.h>0){u.hat=makeHat(lk.h);u.hat.position.set(0,u.hatY||1.45,0.04);u.hat.scale.setScalar(u.hatS||1);st.ch.add(u.hat)}
  st.lookKey=lk.c+'-'+lk.h;const col=COLS[lk.c]||PL[i].color;const d=st.el.querySelector('.dot');if(d)d.style.background=col;if(st.tag)st.tag.style.borderColor=col}
 
 /* cocôs */
@@ -1138,9 +1160,10 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
   const tgt=strain*(0.55+(1-st.gas)*0.9+(st.lock?0.4:0)+(B.stun>0?0.5:0));if(!paused)st.bulge+=(tgt-st.bulge)*Math.min(1,dt*10);
   u.buttM.color.copy(u.base).lerp(RED,Math.min(1,(1-st.gas)*1.05+(st.on?0.08:0)));
   const shake=strain&&!paused?Math.sin(T*55+i)*0.05*(0.5+st.bulge):0;
+  if(u.mk){if(!paused)animMonkey(u,st,i,strain,act)}else{
   u.eyes.forEach(e=>{e.scale.setScalar(1+st.bulge*0.9);e.position.z=0.38+st.bulge*0.1});
   u.pupils.forEach(p=>p.scale.setScalar(Math.max(0.45,1-st.bulge*0.45)));
-  const sq=strain?0.08+st.bulge*0.06:0;u.body.scale.set(0.85*(1+sq),0.95*(1-sq)+0.03*Math.sin(T*3+i),0.8*(1+sq));
+  const sq=strain?0.08+st.bulge*0.06:0;u.body.scale.set(0.85*(1+sq),0.95*(1-sq)+0.03*Math.sin(T*3+i),0.8*(1+sq))}
   const hop=st.walking&&act?Math.abs(Math.sin(T*14+i))*0.14:0,dizzy=B.stun>0&&!paused?Math.sin(T*9+i)*0.35:0;
   st.ch.position.set(RS*Math.sin(st.phi),0.3+hop,-RS*Math.cos(st.phi));st.ch.rotation.set(shake*0.6,-st.phi+shake,dizzy);
   if(!act)fartKill(i);else fartSnd(i,st.on,0.75*LV[st.lv].s);
