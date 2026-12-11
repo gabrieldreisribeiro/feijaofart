@@ -287,7 +287,7 @@ const MAPS=[
   rock:0x6a6a4a,ball:0x8a3a2a,spike:0xf6ecd6,abyss:['#020803','#1d3a1a'],whirl:0x2a4a1a}];
 let worldSeed=0;let MAP=0;try{const v=Math.round(+localStorage.getItem('feijao-jato-mapa'));if(v>=0&&v<MAPS.length)MAP=v}catch(e){}
 let seed=20261210;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const R=2.0,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,K=1.1,CUR=3.4,GAS_USE=0.3,GAS_REGEN=0.26,WALK=2.6,MINSEP=0.8;
+const R=2.0,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,K=1.1,CUR=3.4,GAS_USE=0.2,GAS_REGEN=0.3,WALK=2.6,MINSEP=0.8;
 let FIN=FIN_C;
 const PL=[
  {name:'Tatá',kind:'tatu',what:'tatu',color:'#a08c74',keys:'A D · W',pitch:58},
