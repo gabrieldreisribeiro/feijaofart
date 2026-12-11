@@ -541,15 +541,27 @@ function makeAbyss(s0,len,lane,lw){const s1=Math.min(N-2,s0+len),eL=lane-lw/2,eR
  return{s:sm,s0,gap:true,msg:MAPS[MAP].ice?'Caiu na fenda de gelo!':'Caiu no buraco!',upd:()=>{},hit:(px,pz)=>{const i=locate(px,pz,sm);if(i<s0||i>s1)return false;const lat=(px-cx[i])*nx[i]+(pz-cz[i])*nz[i];return lat<eL-0.6||lat>eR+0.6}}}
 /* fase: começa fácil e vai piorando a cada checkpoint */
 const ramps=[],rampM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-const rampAt=i=>{for(const r of ramps)if(i>=r.s0&&i<=r.s1)return r.h*(i-r.s0)/(r.s1-r.s0);return 0};
-function makeRamp(s0,len){const s1=Math.min(N-2,s0+len),h=1.0,pos=[],col=[],idx=[],cA=new THREE.Color(0xf2c935),cB=new THREE.Color(0xe8433b);let n=0;
- for(let i=s0;i<=s1;i++){const y=h*(i-s0)/(s1-s0),c=((i-s0)>>0)%2?cA:cB;for(const sd of[-1,1]){const[x,z]=P(i,sd*(W[i]/2+0.1));pos.push(x,y+Y[i]+0.03,z);col.push(c.r,c.g,c.b)}n++}
+const latOf=(px,pz,i)=>{const q=Math.max(0,Math.min(N-1,i));return(px-cx[q])*nx[q]+(pz-cz[q])*nz[q]};
+const rampAt=(i,lat)=>{for(const r of ramps)if(i>=r.s0&&i<=r.s1&&(!r.hw||Math.abs(lat)<=r.hw+0.2))return r.h*(i-r.s0)/(r.s1-r.s0);return 0};
+function makeRamp(s0,len,hw,turbo){const s1=Math.min(N-2,s0+len),h=turbo?1.3:1.0,pos=[],col=[],idx=[],cA=new THREE.Color(turbo?0x38e0ff:0xf2c935),cB=new THREE.Color(turbo?0xffffff:0xe8433b);let n=0;const wd=i=>hw||W[i]/2+0.1;
+ for(let i=s0;i<=s1;i++){const y=h*(i-s0)/(s1-s0),c=((i-s0)>>0)%2?cA:cB;for(const sd of[-1,1]){const[x,z]=P(i,sd*wd(i));pos.push(x,y+Y[i]+0.03,z);col.push(c.r,c.g,c.b)}n++}
  for(let k=0;k<n-1;k++){const a=k*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
- const b=pos.length/3;for(const sd of[-1,1]){const[x,z]=P(s1,sd*(W[s1]/2+0.1));pos.push(x,Y[s1],z);col.push(cB.r,cB.g,cB.b)}idx.push(b-2,b,b-1,b-1,b,b+1);
+ const b=pos.length/3;for(const sd of[-1,1]){const[x,z]=P(s1,sd*wd(s1));pos.push(x,Y[s1],z);col.push(cB.r,cB.g,cB.b)}idx.push(b-2,b,b-1,b-1,b,b+1);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
- const m=new THREE.Mesh(g,rampM);m.castShadow=m.receiveShadow=true;WG.add(m);ramps.push({s0,s1,h})}
+ const m=new THREE.Mesh(g,rampM);m.castShadow=m.receiveShadow=true;WG.add(m);
+ if(hw){const sideM=new THREE.MeshLambertMaterial({color:turbo?0x1a7fb0:0xb03a2e});for(const sd of[-1,1]){const sp=[],si=[];for(let i=s0;i<=s1;i++){const y=h*(i-s0)/(s1-s0),[x,z]=P(i,sd*hw);sp.push(x,Y[i],z,x,Y[i]+y+0.03,z)}for(let k=0;k<s1-s0;k++){const a=k*2;si.push(a,a+2,a+1,a+1,a+2,a+3)}const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sg.setIndex(si);sg.computeVertexNormals();WG.add(new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:sideM.color,side:THREE.DoubleSide})))}}
+ if(turbo){const am=new THREE.MeshBasicMaterial({color:0xffffff});const ag=new THREE.ConeGeometry(0.55,1.1,3);ag.rotateX(Math.PI/2);for(let k=0;k<3;k++){const i=s0-10+k*3;if(i<1)continue;const[x,z]=P(i,0),ar=new THREE.Mesh(ag,am);ar.scale.set(1,0.15,1);ar.position.set(x,Y[i]+0.08,z);ar.rotation.y=head(i);WG.add(ar)}}
+ ramps.push({s0,s1,h,hw:hw||0,turbo:!!turbo})}
+function makeDitch(s0,len){const s1=Math.min(N-2,s0+len),pos=[],col=[],idx=[],dark=new THREE.Color(MAPS[MAP].abyss[0]),mid=new THREE.Color(MAPS[MAP].abyss[1]);let n=0;
+ for(let i=s0;i<=s1;i++){const e=(i===s0||i===s1);for(const[l,c]of[[-W[i]/2-1.2,mid],[0,dark],[W[i]/2+1.2,mid]]){const[x,z]=P(i,l);pos.push(x,Y[i]+0.05,z);const cc=e?mid:c;col.push(cc.r,cc.g,cc.b)}n++}
+ for(let k=0;k<n-1;k++)for(let r=0;r<2;r++){const q=k*3+r;idx.push(q,q+3,q+1,q+1,q+3,q+4)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);WG.add(new THREE.Mesh(g,abyssM));
+ for(const si of[s0,s1]){const[x,z]=P(si,0),m=new THREE.Mesh(new THREE.BoxGeometry(W[si]+2.4,0.14,0.4),foamM);m.position.set(x,Y[si]+0.1,z);m.rotation.y=head(si);WG.add(m)}
+ const sm=(s0+s1)>>1;return{s:sm,s0,s1,gap:true,ditch:true,msg:MAPS[MAP].ice?'Caiu na vala de gelo!':'Caiu na vala!',upd:()=>{},hit:(px,pz)=>{const i=locate(px,pz,sm);return i>=s0&&i<=s1}}}
 function bRamps(){const busy=q=>obs.some(o=>Math.abs(o.s-q)<14)||CPS_ALL.some(c=>Math.abs(c-q)<14)||inZ(q,'hill',8)||inZ(q,'curve',4)||ramps.some(r=>Math.abs(r.s0-q)<40);
  for(const o of obs)if(o.gap&&!ramps.some(r=>Math.abs(r.s1-o.s)<12))makeRamp(o.s0-7,5);
+ const bz=q=>busy(q)||busy(q+18)||ZON.some(z=>q>z.s0-25&&q<z.s1+10);let nd=0;
+ for(const f of[0.3,0.62,0.85]){if(nd>=2)break;let q=Math.round(FIN_R*f);const lim=q+120;while(q<lim&&bz(q))q+=4;if(q<lim&&q<FIN_R-50){makeRamp(q,6,2.4,true);obs.push(makeDitch(q+7,8));nd++}}
  for(let s=140;s<FIN_R-60;s+=70+Math.round(rnd()*60)){let q=s;while(q<s+40&&busy(q))q+=3;if(!busy(q))makeRamp(q,5)}}
 function bObs(){obs.length=0;ramps.length=0;rocks.length=0;whirls.length=0;const nearCP=s=>CPS_ALL.some(c=>Math.abs(c-s)<16)||(s>FIN_C-55&&s<FIN_C+20),inSPK=s=>SPK.some(p=>s>=p.a-6&&s<=p.b+6);let s=75;
  const TBL=[[0.45,0,0,0,0.45,0,0,0,0,0.1],[0.3,0.15,0,0,0.2,0.1,0,0,0.15,0.1],[0.2,0.15,0.15,0.1,0.1,0.05,0.1,0,0.1,0.05],[0.15,0.1,0.15,0.15,0.05,0.05,0.12,0.1,0.08,0.05],[0.12,0.1,0.12,0.15,0.05,0.04,0.14,0.14,0.08,0.06]],GAP=[74,64,56,50,46],LW=[0,0,8.6,7.6,6.8];
@@ -1276,7 +1288,8 @@ function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt)
  for(const o of whirls){const dx=o.x-rb.x,dz=o.z-rb.z,d=Math.hypot(dx,dz);if(d<o.r&&d>0.01){const k=1-d/o.r;ax+=dx/d*6*k+dz/d*7*k*o.dir;az+=dz/d*6*k-dx/d*7*k*o.dir;rb.sw+=5*k*o.dir*dt}}
  rb.vx+=ax*dt;rb.vz+=az*dt;rb.x+=rb.vx*dt;rb.z+=rb.vz*dt;
  rb.s=locate(rb.x,rb.z,rb.s);
- if(!(B.jy>0)&&ramps.length){const i0=rb.s;for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=Math.min(8.5,3+0.55*fw);B.lg=1;B.rampT=T+0.6;sJump()}}}
+ if(!(B.jy>0)&&ramps.length){const i0=rb.s;const la0=latOf(rb.x,rb.z,i0);for(const r of ramps){if(r.turbo&&i0>=r.s0-12&&i0<=r.s1&&Math.abs(la0)<=r.hw+0.3)B.boost=Math.max(B.boost||0,0.5);}
+ for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&(!r.hw||Math.abs(la0)<=r.hw+0.3)&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=Math.min(8.5,3+0.55*fw);B.lg=1;B.rampT=T+0.6;sJump()}}}
  if(!(B.jy>0)){const i0=rb.s;for(const z of ZON){if(z.k!=='hill')continue;const cr=z.s0+Math.round(0.62*(z.s1-z.s0));if(i0>=cr&&i0<=cr+3&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>6){B.jy=0.02;B.jv=Math.min(6.5,Math.max(2,0.75*fw-1.5));B.lg=2;B.rampT=T+0.8;sJump()}}}}
  const i=rb.s,lat=(rb.x-cx[i])*nx[i]+(rb.z-cz[i])*nz[i],lim=W[i]/2+0.4-R;
  if(B.inv<=0&&!(B.star>0))for(const sp of SPK)if(i>=sp.a&&i<=sp.b&&(sp.sd===0||sp.sd===Math.sign(lat))&&Math.abs(lat)>W[i]/2-R-0.3)return die(B);
@@ -1330,7 +1343,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
  for(const B of boats){if(!active(B)||(race&&B.fin&&mode==='play')){B.raft.visible=B.crew.visible=false;continue}const rb=B.rb;
   if(!paused&&!guest){rb.sw*=Math.exp(-1.5*dt);rb.spin+=rb.sw*dt;if(B.dead)rb.spin+=dt*7}
   if(!paused){let y=0.05*Math.sin(T*2.2+B.i*1.7),q=1;if(B.dead){const f=Math.max(0,B.deadT)/1.4;y=-(1-f)*1.7;q=Math.max(0.2,f)}
-   y+=Yat(rb.s,rb.x,rb.z)+(B.jy>0?B.jy:rampAt(rb.s));B.raft.position.set(rb.x,y,rb.z);
+   y+=Yat(rb.s,rb.x,rb.z)+(B.jy>0?B.jy:rampAt(rb.s,latOf(rb.x,rb.z,rb.s)));B.raft.position.set(rb.x,y,rb.z);
    if(!paused){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);B.wheels.forEach(w=>w.rotation.x+=fw*dt/0.66)}B.crew.position.copy(B.raft.position);B.raft.scale.setScalar(q);B.crew.scale.setScalar(q);
    B.raft.visible=B.crew.visible=B.inv>0&&!B.dead?Math.floor(T*12)%2===0:true;
    if(B.stun>0&&Math.random()<dt*25)puff(rb.x+(Math.random()-0.5)*3,1.5,rb.z+(Math.random()-0.5)*3,0,1.4,0,SPLASH,0.9);

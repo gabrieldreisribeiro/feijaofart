@@ -51,7 +51,7 @@ Armas de um uso:
 
 ## Pista
 
-Rampas listradas lançam a cadeira: use pra pular os buracos. Também tem subidas, trechos estreitos, curvas com espinhos e as armadilhas do Feijão (portão, hélice, cerca, catavento, bolas e barras de espinho).
+Rampas listradas lançam a cadeira: use pra pular os buracos. Valas atravessam a pista inteira: só passa quem pega a rampa turbo azul no meio (os lados levam direto pra vala). Também tem subidas, trechos estreitos, curvas com espinhos e as armadilhas do Feijão (portão, hélice, cerca, catavento, bolas e barras de espinho).
 
 ## Arquivos
 
