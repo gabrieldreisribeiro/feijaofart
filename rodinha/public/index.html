@@ -163,6 +163,7 @@ details.how .tip{background:#fff6e8}
   <div class="meslot"><div id="me">
     <div class="small">Seu nome (aparece em cima do seu bicho)</div>
     <div class="lk"><input id="pname" placeholder="seu nome" maxlength="16" autocomplete="nickname" aria-label="seu nome"></div>
+    <div class="small">Bicho</div><div class="hats" id="kinds"></div>
     <div class="small">Cor</div><div class="sws" id="cols"></div>
     <div class="small">Chapéu</div><div class="hats" id="hats"></div>
   </div></div>
@@ -726,14 +727,24 @@ function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color
   for(const sx of[-0.2,0.2])add(S(0.09),bm,sx,hy+0.28,0.04);
   for(let k=0;k<7;k++)add(S(0.12-k*0.008),k%2?dk:bm,0,0.42+k*0.16,-0.48-Math.sin(k*0.45)*0.35);
   for(const sx of[-0.36,0.36])add(S(0.1),dk,sx,0.75,0.38)}
+ if(kind==='capivara'){const dk=M('#4a3424');add(S(0.3),bm,0,hy-0.04,0.28,1,0.85,1.35);add(S(0.13),dk,0,hy-0.02,0.66,1.3,0.75,0.55);
+  for(const sx of[-0.2,0.2])add(S(0.07),dk,sx,hy+0.27,-0.02);for(const sx of[-0.37,0.37])add(S(0.1),bm,sx,0.75,0.36)}
+ if(kind==='sapo'){add(S(0.4),bm,0,hy-0.06,0.12,1.3,0.7,1.1);add(S(0.36),M('#eef3c4'),0,0.62,0.2,0.85,0.85,0.6);
+  for(const sx of[-0.2,0.2])add(S(0.15),bm,sx,hy+0.2,0.24);const mo=add(new THREE.TorusGeometry(0.2,0.022,4,16,Math.PI),M('#2a4a1a'),0,hy-0.08,0.5);mo.rotation.z=Math.PI;
+  for(const sx of[-0.38,0.38])add(S(0.1),bm,sx,0.75,0.34)}
+ if(kind==='pinguim'){const wh=M('#f5f5f5'),or=M('#ff9a1f');add(S(0.42),wh,0,0.66,0.2,0.85,1,0.6);add(S(0.25),wh,0,hy,0.17,1,0.9,0.75);
+  cone(0.08,0.26,or,0,hy-0.05,0.55);for(const sx of[-0.46,0.46]){const fl=add(S(0.12),bm,sx,0.72,0.05,0.45,1.6,1);fl.rotation.z=sx>0?-0.3:0.3}}
  if(kind==='tucano'){add(S(0.3),M('#f5f0e6'),0,0.88,0.22,1,1.1,0.7);
   cone(0.17,0.75,M('#ff9a1f'),0,hy-0.04,0.78);add(S(0.06),M('#1a1a1a'),0,hy-0.04,1.13);
   for(const sx of[-0.13,0.13])add(S(0.14),M('#3aa0e0'),sx,hy+0.08,0.32);
   const t=add(new THREE.BoxGeometry(0.36,0.08,0.55),bm,0,0.5,-0.58);t.rotation.x=-0.5;
   for(const sx of[-0.4,0.4])add(S(0.14),bm,sx,0.72,0.1,0.5,1.2,1)}
  for(const sx of[-0.13,0.13])eyeAt(sx);
+ if(kind==='capivara')eyes.forEach(e=>{e.position.y+=0.13;e.position.z+=0.16});if(kind==='sapo')eyes.forEach(e=>{e.position.x*=1.55;e.position.y+=0.17;e.position.z-=0.04});
  g.userData={body,buttM,base,eyes,pupils,bm,orig:base.clone(),hat:null};
- if(MK)monkeyInto(g);else mkPending.push(g);return g}
+ if(kind==='macaco'){if(MK)monkeyInto(g);else mkPending.push(g)}return g}
+const BICHOS=[{k:'macaco',n:'Macaco',c:'#8a5a3a'},{k:'capivara',n:'Capivara',c:'#9a6b3f'},{k:'sapo',n:'Sapo',c:'#5fbf4a'},{k:'pinguim',n:'Pinguim',c:'#26262e'},
+ {k:'tatu',n:'Tatu',c:'#a08c74'},{k:'preguica',n:'Preguiça',c:'#8a6a4a'},{k:'quati',n:'Quati',c:'#c9733a'},{k:'tucano',n:'Tucano',c:'#26262e'}];
 /* macaco 3D (modelos/macaco.glb): sem esqueleto; olhos, bunda, braços, rabo e cabeça são peças separadas no Blender e o código mexe nelas */
 let MK=null;const mkPending=[],WHITE=new THREE.Color(1,1,1);
 function monkeyInto(g){const hat=g.userData.hat;g.children.slice().forEach(c=>{if(c!==hat)g.remove(c)});
@@ -756,8 +767,8 @@ function animMonkey(u,st,i,strain,act){const b=st.bulge,sq=strain?0.08+b*0.06:0,
  u.inner.scale.set(1+sq,1-sq+0.03*Math.sin(T*3+i),1+sq);
  u.eyes.forEach(e=>{e.scale.setScalar(1+b*0.9);e.position.z=e.userData.p0.z+b*0.035});
  u.buttO.scale.setScalar(1+(st.on?0.07+0.05*Math.sin(T*40+i):0));
- const sw=walk?Math.sin(t)*0.7:0,up=strain?0.35+b*0.25:0;
- u.armL.rotation.set(sw-up,0,-up*0.6);u.armR.rotation.set(-sw-up,0,up*0.6);
+ const pu=st.on?Math.sin(T*11+i):-1;
+ u.armL.rotation.set(0.25+pu*0.55,0,-0.25);u.armR.rotation.set(0.25+pu*0.55,0,0.25);
  u.tail.rotation.y=Math.sin(T*(st.on?18:4)+i)*(st.on?0.5:0.25);
  u.head.rotation.set(-0.15*b,0,walk?Math.sin(t)*0.08:0)}
 /* visual: cor e chapéu */
@@ -772,11 +783,13 @@ function makeHat(h){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({
  if(h===6){add(dome(0.3),M('#4fa3e0'),0,0,0);add(new THREE.CylinderGeometry(0.02,0.02,0.18,6),M('#444444'),0,0.36,0);const pr=new THREE.Group();pr.position.y=0.45;g.add(pr);
   for(const sx of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.02,0.08),M(sx>0?'#f2c935':'#e04848'));b.position.x=sx*0.17;pr.add(b)}g.userData.prop=pr}
  return g}
-const DEFLOOK={c:0,h:0};
-function applyLook(st,lk,i){const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;
+const DEFLOOK={c:0,h:0,k:0};
+function applyLook(st,lk,i){const kk=BICHOS[lk.k]?lk.k:0;
+ if(st.kindK!==kk||(kk===0&&MK&&!st.ch.userData.mk)){const par=st.ch.parent,nc=animal(BICHOS[kk].k,BICHOS[kk].c);if(par){par.remove(st.ch);par.add(nc)}nc.position.copy(st.ch.position);st.ch=nc;st.kindK=kk}
+ const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;
  if(u.mk){u.furU.furCol.value.copy(c);u.furU.furAmt.value=COLS[lk.c]?1:0}else{u.base.copy(c);u.bm.color.copy(c)}
  if(u.hat){st.ch.remove(u.hat);u.hat=null}if(lk.h>0){u.hat=makeHat(lk.h);u.hat.position.set(0,u.hatY||1.45,0.04);u.hat.scale.setScalar(u.hatS||1);st.ch.add(u.hat)}
- st.lookKey=lk.c+'-'+lk.h;const col=COLS[lk.c]||PL[i].color;const d=st.el.querySelector('.dot');if(d)d.style.background=col;if(st.tag)st.tag.style.borderColor=col}
+ st.lookKey=lk.c+'-'+lk.h+'-'+(lk.k||0);const col=COLS[lk.c]||PL[i].color;const d=st.el.querySelector('.dot');if(d)d.style.background=col;if(st.tag)st.tag.style.borderColor=col}
 
 /* cocôs */
 const poopTpl=new THREE.Group();
@@ -1050,9 +1063,9 @@ function hostNames(){const ord=net.order.slice(0,capP());net.names=ord.map(p=>p=
  /* times: cada um pede um; se o time pedido estiver cheio, vai pro primeiro com vaga */
  if(net.phase==='lobby'){const NT=numTeams,cnt=Array(MAXT).fill(0);net.teams=ord.map(p=>{let w=p===net.me?myWant:(validT(net.peerWant[p])?net.peerWant[p]:-1);
   if(!(validT(w)&&w<NT&&cnt[w]<teamSize)){w=0;while(w<NT-1&&cnt[w]>=teamSize)w++;if(cnt[w]>=teamSize){w=0;for(let t=1;t<NT;t++)if(cnt[t]<cnt[w])w=t}}cnt[w]++;return w})}}
-const cleanLook=v=>{const n=x=>{const y=+x;return Number.isFinite(y)?Math.round(y):0};return{c:Math.max(0,Math.min(COLS.length-1,n(v&&v.c))),h:Math.max(0,Math.min(HATS.length-1,n(v&&v.h)))}};
+const cleanLook=v=>{const n=x=>{const y=+x;return Number.isFinite(y)?Math.round(y):0};return{c:Math.max(0,Math.min(COLS.length-1,n(v&&v.c))),h:Math.max(0,Math.min(HATS.length-1,n(v&&v.h))),k:Math.max(0,Math.min(BICHOS.length-1,n(v&&v.k)))}};
 let myLook=DEFLOOK;try{myLook=cleanLook(JSON.parse(localStorage.getItem('rodinha-visual')))}catch(e){}
-const lookFor=i=>net.on?(net.looks[i]||DEFLOOK):(i===0?myLook:DEFLOOK);
+const lookFor=i=>net.on?(net.looks[i]||DEFLOOK):(i===0?myLook:{c:0,h:0,k:[1,2,3,5][(i-1)%4]});
 const seatName=i=>(net.on&&net.names[i])||PL[i].name;
 const tv=new THREE.Vector3();
 function updateTags(){seats.forEach((st,i)=>{const t=st.tag;if(!t)return;const nm=(race&&st.b===lastWin?'👑 ':'')+seatName(i);
@@ -1303,7 +1316,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
    B.raft.position.set(rb.x+Math.sin(a1)*6*t,y0+h1,rb.z+Math.cos(a1)*6*t);B.raft.rotation.set(t*7,rb.hd+t*5,t*3);
    B.crew.position.set(rb.x+Math.sin(a2)*8*t,y0+h2,rb.z+Math.cos(a2)*8*t);B.crew.rotation.set(-t*9,rb.hd-t*6,t*5)}if(B.boiaU)B.boiaU.teamAmt.value=race?1:0;if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
  /* bichos: andar, bunda vermelha conforme o gás acaba, olhos esbugalhados, cocô */
- seats.forEach((st,i)=>{const B=boats[st.b],lk=lookFor(i);if(st.lookKey!==lk.c+'-'+lk.h)applyLook(st,lk,i);
+ seats.forEach((st,i)=>{const B=boats[st.b],lk=lookFor(i);if(st.lookKey!==lk.c+'-'+lk.h+'-'+(lk.k||0)||(st.kindK===0&&MK&&!st.ch.userData.mk))applyLook(st,lk,i);
   const hu=st.ch.userData.hat;if(hu&&hu.userData.prop&&!paused)hu.userData.prop.rotation.y+=dt*(st.on?28:6);
   const u=st.ch.userData,act=mode==='play'&&!B.dead&&!B.fin,strain=act&&(st.on||st.want)?1:0;
   const tgt=strain*(0.55+(1-st.gas)*0.9+(st.lock?0.4:0)+(B.stun>0?0.5:0));if(!paused)st.bulge+=(tgt-st.bulge)*Math.min(1,dt*10);
@@ -1314,7 +1327,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
   u.pupils.forEach(p=>p.scale.setScalar(Math.max(0.45,1-st.bulge*0.45)));
   const sq=strain?0.08+st.bulge*0.06:0;u.body.scale.set(0.85*(1+sq),0.95*(1-sq)+0.03*Math.sin(T*3+i),0.8*(1+sq))}
   const hop=st.walking&&act?Math.abs(Math.sin(T*14+i))*0.14:0,dizzy=B.stun>0&&!paused?Math.sin(T*9+i)*0.35:0;
-  st.ch.position.set(0,0.62,-0.12);st.ch.rotation.set(shake*0.6,-st.phi+shake,dizzy);
+  st.ch.position.set(0,0.62,-0.12);st.ch.rotation.set(st.on?0.16+0.09*Math.sin(T*11+i):0,0,dizzy);
   fartKill(i);
   st.fill.style.width=(st.gas*100).toFixed(1)+'%';st.el.classList.toggle('on',st.on);st.el.classList.toggle('lock',st.lock);st.el.classList.toggle('low',!st.lock&&st.gas<0.3);
   const txt=race&&B.fin?'chegou em '+B.fin+'º! assistindo':(B.stun>0?'tonto!':B.penT>0?(B.pen===1?'pneu murcho!':'escorregando!'):st.lock?'cansou, recuperando o fôlego':st.on?'empurrando':st.gas<1?'recuperando':'fôlego cheio');
@@ -1434,11 +1447,12 @@ $('#pname').value=myName;
 $('#pname').addEventListener('input',e=>{myName=cleanName(e.target.value);try{localStorage.setItem('rodinha-nome',myName)}catch(_){}
  if(net.on&&net.room){syncMe()}});
 function syncMe(){if(!(net.on&&net.room))return;if(net.host){hostNames();renderLobby();if(net.phase==='lobby')net.room.presence({nm:net.names,lk:net.looks}).catch(()=>{})}else net.room.presence({nm:myName,lk:myLook}).catch(()=>{})}
-function renderMe(){$('#cols').innerHTML=COLS.map((c,i)=>`<button class="sw${myLook.c===i?' sel':''}" data-c="${i}" style="background:${c||'linear-gradient(135deg,#a08c74 0 50%,#c9733a 50%)'}" aria-label="${c?'cor '+i:'cor original'}"></button>`).join('');
+function renderMe(){$('#kinds').innerHTML=BICHOS.map((b,i)=>`<button class="hb${(myLook.k||0)===i?' sel':''}" data-k="${i}">${b.n}</button>`).join('');$('#cols').innerHTML=COLS.map((c,i)=>`<button class="sw${myLook.c===i?' sel':''}" data-c="${i}" style="background:${c||'linear-gradient(135deg,#a08c74 0 50%,#c9733a 50%)'}" aria-label="${c?'cor '+i:'cor original'}"></button>`).join('');
  $('#hats').innerHTML=HATS.map((h,i)=>`<button class="hb${myLook.h===i?' sel':''}" data-h="${i}">${h}</button>`).join('')}
 const saveLook=()=>{try{localStorage.setItem('rodinha-visual',JSON.stringify(myLook))}catch(e){}renderMe();syncMe()};
-$('#cols').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;myLook={c:+b.dataset.c,h:myLook.h};saveLook()});
-$('#hats').addEventListener('click',e=>{const b=e.target.closest('.hb');if(!b)return;myLook={c:myLook.c,h:+b.dataset.h};saveLook()});
+$('#cols').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;myLook={c:+b.dataset.c,h:myLook.h,k:myLook.k||0};saveLook()});
+$('#kinds').addEventListener('click',e=>{const b=e.target.closest('.hb');if(!b)return;myLook={c:myLook.c,h:myLook.h,k:+b.dataset.k};saveLook()});
+$('#hats').addEventListener('click',e=>{const b=e.target.closest('.hb');if(!b)return;myLook={c:myLook.c,h:+b.dataset.h,k:myLook.k||0};saveLook()});
 renderMe();
 $('#mkroom').onclick=()=>{audioInit();netJoin(genCode(),true)};
 $('#jbtn').onclick=()=>{audioInit();netJoin($('#jcode').value,false)};
