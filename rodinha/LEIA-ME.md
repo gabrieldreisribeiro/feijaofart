@@ -36,6 +36,7 @@ Cada caixa dá uma arma. As de tiro têm munição: quando acaba, dá pra pegar 
 - Metralhadora de tinta: 30 tiros, segure o botão.
 - Escopeta de água: 6 tiros, espalha.
 - Bazuca de confete: 3 tiros, explode.
+- Canhão: 2 tiros. A bala vai em arco e um alvo vermelho no chão mostra onde ela cai: mire virando a cadeira (quanto mais rápido você anda, mais longe vai). Quem é pego perto da explosão voa muito longe.
 
 Levar dano demais (uma bazuca, uma bexiga teleguiada ou uma rajada) derruba: a cadeira voa pra um lado e o bicho pro outro, e ele volta no mesmo ponto da pista depois de 2 segundos.
 
