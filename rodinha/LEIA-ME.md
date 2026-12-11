@@ -25,6 +25,13 @@ No Render: crie outro Web Service com Root Directory `rodinha`, Build Command `n
 | Pular | E | Y | Y ou LB |
 | Usar arma | S | G | B ou X |
 
+## Direção
+
+- Empurrar acelera aos poucos, no ritmo das braçadas: leva uns 4 segundos pra chegar na velocidade máxima.
+- Soltando o botão a cadeira continua rolando e vai perdendo velocidade.
+- Em alta velocidade o volante fica mais pesado, e curva fechada faz a cadeira derrapar pra fora (sai poeira das rodas). Alivie a curva ou solte um pouco pra recuperar a aderência.
+- No gelo quase não tem aderência.
+
 ## Bichos
 
 Macaco (modelo 3D), capivara, sapo, pinguim, tatu, preguiça, quati e tucano. Escolha no menu, em "Seu bicho", junto com a cor e o chapéu.

@@ -287,7 +287,7 @@ const MAPS=[
   rock:0x6a6a4a,ball:0x8a3a2a,spike:0xf6ecd6,abyss:['#020803','#1d3a1a'],whirl:0x2a4a1a}];
 let worldSeed=0;let MAP=0;try{const v=Math.round(+localStorage.getItem('rodinha-mapa'));if(v>=0&&v<MAPS.length)MAP=v}catch(e){}
 let seed=20261210;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const R=1.35,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,FP=19,TURN=3.1,K=1.1,CUR=3.4,GAS_USE=0,GAS_REGEN=0.3,WALK=2.6,MINSEP=0.8;
+const R=1.35,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,FP=19,TURN=3.0,THR=15,VTOP=25,GRIP=8,GMAX=22,K=1.1,CUR=3.4,GAS_USE=0,GAS_REGEN=0.3,WALK=2.6,MINSEP=0.8;
 let FIN=FIN_C;
 const PL=[
  {name:'Tatá',kind:'tatu',what:'tatu',color:'#a08c74',keys:'A D · W',pitch:58},
@@ -566,7 +566,7 @@ function bRamps(){const busy=q=>obs.some(o=>Math.abs(o.s-q)<14)||CPS_ALL.some(c=
  for(let s=140;s<FIN_R-60;s+=70+Math.round(rnd()*60)){let q=s;while(q<s+40&&busy(q))q+=3;if(!busy(q))makeRamp(q,5)}}
 function bObs(){obs.length=0;ramps.length=0;rocks.length=0;whirls.length=0;const nearCP=s=>CPS_ALL.some(c=>Math.abs(c-s)<16)||(s>FIN_C-55&&s<FIN_C+20),inSPK=s=>SPK.some(p=>s>=p.a-6&&s<=p.b+6);let s=75;
  const TBL=[[0.45,0,0,0,0.45,0,0,0,0,0.1],[0.3,0.15,0,0,0.2,0.1,0,0,0.15,0.1],[0.2,0.15,0.15,0.1,0.1,0.05,0.1,0,0.1,0.05],[0.15,0.1,0.15,0.15,0.05,0.05,0.12,0.1,0.08,0.05],[0.12,0.1,0.12,0.15,0.05,0.04,0.14,0.14,0.08,0.06]],GAP=[74,64,56,50,46],LW=[0,0,8.6,7.6,6.8];
- while(s<FIN_R-55){if(nearCP(s)||inZ(s,'hill',10)||DSPOTS.some(d=>s>d-45&&s<d+50)){s+=6;continue}
+ while(s<FIN_R-55){if(nearCP(s)||inZ(s,'hill',10)||ZON.some(z=>z.k==='hill'&&s>z.s1&&s<z.s1+35)||DSPOTS.some(d=>s>d-45&&s<d+50)){s+=6;continue}
   const tier=s<230?0:s<440?1:s<650?2:s<860?3:4,w=W[s],tb=TBL[tier];let r=rnd(),t=0;while(t<9&&r>=tb[t]){r-=tb[t];t++}
   if((inSPK(s)||inZ(s,'cliff',6)||inZ(s,'curve',6))&&[2,3,6,8,9].includes(t))t=0;if(t===5&&inIce(s))t=4;
   if(t===0){const n=1+(tier>=3?1:0);for(let k=0;k<n;k++){const rad=1.1+rnd()*0.5,amp=tier&&rnd()<0.3+tier*0.15?1.5+rnd()*(1+tier*0.6):0,lim=Math.max(0,w/2-rad-amp-0.5);
@@ -821,7 +821,7 @@ function animMonkey(u,st,i,strain,act){const b=st.bulge,sq=strain?0.08+b*0.06:0,
  u.inner.scale.set(1+sq,1-sq+0.03*Math.sin(T*3+i),1+sq);
  u.eyes.forEach(e=>{e.scale.setScalar(1+b*0.9);e.position.z=e.userData.p0.z+b*0.035});
  u.buttO.scale.setScalar(1+(st.on?0.07+0.05*Math.sin(T*40+i):0));
- const pu=st.on?Math.sin(T*11+i):-1;
+ const pu=st.on?Math.sin(st.ph!==undefined?st.ph:T*11+i):-1;
  u.armL.rotation.set(0.25+pu*0.55,0,-0.25);u.armR.rotation.set(0.25+pu*0.55,0,0.25);
  u.tail.rotation.y=Math.sin(T*(st.on?18:4)+i)*(st.on?0.5:0.25);
  u.head.rotation.set(-0.15*b,0,walk?Math.sin(t)*0.08:0)}
@@ -1298,16 +1298,16 @@ function applySnap(dt){const g=net.hs;if(!g)return;const k=Math.min(1,dt*12);
  const bx=typeof g.bx==='string'?g.bx:'';boxes.forEach((b,q)=>b.down=bx[q]==='1'?1:0)}
 
 /* ---------- física ---------- */
-function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0});
+function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0;B.pushing=false});
  seats.forEach((st,k)=>{const B=boats[st.b],inp=input(k),ok=!B.dead&&!B.fin;st.want=inp.f&&ok;
   if(inp.i&&!st.iPrev&&ok&&!held&&!(B.jy>0)&&B.stun<=0&&mode==='play'){B.jv=9.5;B.jy=0.01;sJump()}st.iPrev=inp.i;
   if(inp.u&&(!st.uPrev||B.item===8)&&race&&!held&&ok)useItem(B,st,k);st.uPrev=inp.u;
   if(race&&inp.gv&&mode==='play'&&lastLeft()===B)endRace();
   const dir=ok&&!held&&B.stun<=0&&mode==='play'?(inp.l?1:0)-(inp.r?1:0):0;st.walking=false;st.phi=0;
-  if(dir)B.rb.hd+=dir*TURN*dt*(B.jy>0?0.5:1);
+  B.stv=(B.stv||0)+(dir-(B.stv||0))*Math.min(1,dt*(dir?6:9));if(Math.abs(B.stv)>0.01){const v=Math.hypot(B.rb.vx,B.rb.vz);B.rb.hd+=B.stv*TURN*dt*(B.jy>0?0.5:1)*(1-0.5*Math.min(1,v/20))}
   st.on=inp.f&&ok&&!held&&B.stun<=0&&!(B.pen===1&&B.penT>0)&&!st.lock&&st.gas>0;
   seatDir(st);
-  if(st.on){st.gas-=GAS_USE*dt;const pm=B.mul*(B.pen===2&&B.penT>0?0.45:1)*(B.jy>0?0.3:1);B.fx+=Math.sin(B.rb.hd)*FP*pm;B.fz+=Math.cos(B.rb.hd)*FP*pm;
+  if(st.on){st.gas-=GAS_USE*dt;const pm=B.mul*(B.pen===2&&B.penT>0?0.45:1)*(B.jy>0?0.3:1);const fw=B.rb.vx*Math.sin(B.rb.hd)+B.rb.vz*Math.cos(B.rb.hd);st.ph=(st.ph||0)+dt*(1.6+Math.max(0,fw)*0.07)*6.283;const pulse=0.55+0.85*Math.max(0,Math.sin(st.ph)),thr=Math.max(0,THR*(1-Math.max(0,fw)/VTOP))*pulse*pm;B.fx+=Math.sin(B.rb.hd)*thr;B.fz+=Math.cos(B.rb.hd)*thr;B.pushing=true;
    if(st.gas<=0){st.gas=0;st.lock=true;st.on=false;say(B,seatName(k)+' cansou!')}}
   else{st.gas=Math.min(1,st.gas+GAS_REGEN*dt);if(st.lock&&st.gas>=0.4)st.lock=false}});
  for(const B of boats){if(!active(B)||mode!=='play')continue;if(B.dead){B.deadT-=dt;if(B.deadT<=0)respawnBoat(B)}else if(!held&&!B.fin)physicsBoat(B,dt)}
@@ -1315,16 +1315,16 @@ function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0});
  boats.forEach(B=>{if(B.penT>0)B.penT=Math.max(0,B.penT-dt)})}
 function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt);let fx=B.fx,fz=B.fz;
  if(B.jy>0||B.jv>0){const vg=slopeAt(rb.s)*(rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd));B.jv-=(B.lg===2?14:B.lg?15:24)*dt;B.jy=Math.max(0,B.jy+(B.jv-vg)*dt);if(B.jy===0){B.jv=0;B.lg=0;sLand()}}
- if(B.boost>0){B.boost-=dt;fx+=tx[rb.s]*16;fz+=tz[rb.s]*16}
+ if(B.boost>0){B.boost-=dt;const fw=rb.vx*tx[rb.s]+rb.vz*tz[rb.s],bf=Math.max(0,26*(1-fw/32));fx+=tx[rb.s]*bf;fz+=tz[rb.s]*bf}
  if(B.star>0){B.star=Math.max(0,B.star-dt);fx=fx*1.25+tx[rb.s]*11;fz=fz*1.25+tz[rb.s]*11}
  if(B.stun>0)B.stun-=dt;
- const s=rb.s,cu=CUR*Math.min(1.35,1+0.25*s/FIN_C);const ice=inIce(s),kk=ice?K*0.3:K,cc=0;let ax=(tx[s]*cc-rb.vx)*kk+fx,az=(tz[s]*cc-rb.vz)*kk+fz;
+ const s=rb.s,cu=CUR*Math.min(1.35,1+0.25*s/FIN_C);const ice=inIce(s),kk=(ice?0.04:0.1)+(B.pushing||B.boost>0?0:ice?0.05:0.32),cc=0,vv=Math.hypot(rb.vx,rb.vz);let ax=(tx[s]*cc-rb.vx)*kk+fx-rb.vx*vv*0.005,az=(tz[s]*cc-rb.vz)*kk+fz-rb.vz*vv*0.005;
  {const sl=slopeAt(s);if(sl){const g=sl>0?13:22;ax-=tx[s]*g*sl;az-=tz[s]*g*sl}}
- if(!(B.jy>0)){const hx=Math.sin(rb.hd),hz=Math.cos(rb.hd),ls=rb.vx*hz-rb.vz*hx,gr=ice?0.8:6;ax-=hz*ls*gr;az+=hx*ls*gr}
+ if(!(B.jy>0)){const hx=Math.sin(rb.hd),hz=Math.cos(rb.hd),ls=rb.vx*hz-rb.vz*hx,gm=ice?3:GMAX,fl=Math.max(-gm,Math.min(gm,ls*(ice?0.8:GRIP)));ax-=hz*fl;az+=hx*fl}
  if(storm.k&&MAPS[MAP].storm){const wf=MAPS[MAP].storm.wind*storm.k*storm.dir;ax+=nx[s]*wf;az+=nz[s]*wf}
  if(inCurrent(s,(rb.x-cx[s])*nx[s]+(rb.z-cz[s])*nz[s])){ax+=tx[s]*9;az+=tz[s]*9;if(Math.random()<dt*14)puff(rb.x+(Math.random()-0.5)*4,0.3,rb.z+(Math.random()-0.5)*4,-tx[s]*2,0.8,-tz[s]*2,SPLASH,0.8)}
  for(const o of whirls){const dx=o.x-rb.x,dz=o.z-rb.z,d=Math.hypot(dx,dz);if(d<o.r&&d>0.01){const k=1-d/o.r;ax+=dx/d*6*k+dz/d*7*k*o.dir;az+=dz/d*6*k-dx/d*7*k*o.dir;rb.sw+=5*k*o.dir*dt}}
- rb.vx+=ax*dt;rb.vz+=az*dt;rb.x+=rb.vx*dt;rb.z+=rb.vz*dt;
+ rb.vx+=ax*dt;rb.vz+=az*dt;{const v=Math.hypot(rb.vx,rb.vz);if(v>32){rb.vx*=32/v;rb.vz*=32/v}}rb.x+=rb.vx*dt;rb.z+=rb.vz*dt;
  rb.s=locate(rb.x,rb.z,rb.s);
  if(!(B.jy>0)&&ramps.length){const i0=rb.s;const la0=latOf(rb.x,rb.z,i0);for(const r of ramps){if(r.turbo&&i0>=r.s0-12&&i0<=r.s1&&Math.abs(la0)<=r.hw+0.3)B.boost=Math.max(B.boost||0,0.5);}
  for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&(!r.hw||Math.abs(la0)<=r.hw+0.3)&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=Math.min(8.5,3+0.55*fw);B.lg=1;B.rampT=T+0.6;sJump()}}}
@@ -1392,6 +1392,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
   {const on=B.star>0&&!B.dead;B.aura.visible=on;if(on&&!paused){B.aura.scale.setScalar(1+0.08*Math.sin(T*14));B.aura.material.color.setHSL(0.12+0.05*Math.sin(T*9),1,0.6);if(Math.random()<dt*30)puff(rb.x+(Math.random()-0.5)*4,0.8+Math.random()*2,rb.z+(Math.random()-0.5)*4,0,1.2,0,GOLD,0.8)}}
   {const s=rb.s,lt=(rb.x-cx[s])*nx[s]+(rb.z-cz[s])*nz[s],E=W[s]/2,o=CLF[s]>0.5&&!B.dead?Math.max(0,(Math.abs(lt)-(E-R))/(2*R)):0,a=-Math.sign(lt)*Math.min(0.6,o*1.1),b=-Math.atan(slopeAt(s));
   const rx=a*tx[s]+b*nx[s],rz=a*tz[s]+b*nz[s];B.raft.rotation.order=B.crew.rotation.order='ZXY';B.raft.rotation.set(rx,rb.hd+rb.spin,rz);B.crew.rotation.set(rx,rb.hd,rz)}
+  if(!paused&&!B.dead&&!(B.jy>0)&&mode==='play'){const hx=Math.sin(rb.hd),hz=Math.cos(rb.hd),ls=rb.vx*hz-rb.vz*hx;if(Math.abs(ls)>2.2&&Math.random()<dt*Math.abs(ls)*7){const y=Yat(rb.s,rb.x,rb.z)+0.15;for(const sd of[-1,1])bit(rb.x-hx*0.9+hz*sd*0.8,y,rb.z-hz*0.9-hx*sd*0.8,-rb.vx*0.15+(Math.random()-0.5),1+Math.random(),-rb.vz*0.15+(Math.random()-0.5),MAPS[MAP].ice?0xeaf6ff:0xdde6f0,0.45,0.9,3)}}
   aimFor(B);B.gun.visible=B.item>=8&&!B.dead;if(B.gun.visible&&B.gunK!==B.item){B.gunK=B.item;B.gunM.color.setHex(GUN[B.item].col);B.gun.scale.set(B.item===11?1.8:1,B.item===11?1.8:1,B.item===11?1.5:B.item===10?1.6:B.item===9?1.25:1)}
   if(!(B.dead&&B.ko))B.koFx=0;else if(!B.koFx){B.koFx=1;knockFx(B)}
   if(B.dead&&B.ko){const kp=KOP[Math.min(3,Math.floor(B.ko/7))],ka=B.ko%7,t=Math.min(1.25,2-B.deadT),a1=ka+0.7,a2=ka-0.7,y0=Yat(rb.s,rb.x,rb.z),fl=kp<1?0:-2.5,h1=Math.max(fl,8*kp*t-11*t*t),h2=Math.max(fl,10*kp*t-11*t*t);
@@ -1435,9 +1436,11 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
   cam.yaw-=camPad.x*2.4*sp;cam.pitch=Math.max(0.15,Math.min(1.25,cam.pitch+camPad.y*1.6*sp))}
  for(let v=0;v<nViews;v++){const V=views[v],rb=camBoat(V.B).rb;
   if(mode==='menu'){const a=T*0.18,r=race?15:9,mx=race?avgA('x'):rb.x,mz=race?avgA('z'):rb.z;vD.set(mx+Math.sin(a)*r,race?6:4.5,mz+Math.cos(a)*r);vL.set(mx,1,mz)}
-  else{const a=rb.hd+cam.yaw,d=13.8*cam.zoom*(V.cam.aspect<0.9?1.5:1),hz_=Math.cos(cam.pitch)*d;
+  else{const spd=Math.hypot(rb.vx,rb.vz),q=Math.min(1,spd/22);if(V.snap||V.hd===undefined)V.hd=rb.hd;else if(!paused){const dd=Math.atan2(Math.sin(rb.hd-V.hd),Math.cos(rb.hd-V.hd));V.hd+=dd*Math.min(1,dt*4.5)}
+   const fov=60+13*q;if(Math.abs(V.cam.fov-fov)>0.2){V.cam.fov+=(fov-V.cam.fov)*Math.min(1,dt*3);V.cam.updateProjectionMatrix()}
+   const a=V.hd+cam.yaw,d=13.8*cam.zoom*(V.cam.aspect<0.9?1.5:1)*(1+0.12*q),hz_=Math.cos(cam.pitch)*d;
    const yy=Yat(rb.s,rb.x,rb.z);vD.set(rb.x-Math.sin(a)*hz_,Math.sin(cam.pitch)*d+0.5+yy,rb.z-Math.cos(a)*hz_);vL.set(rb.x+Math.sin(a)*5,0.5+yy,rb.z+Math.cos(a)*5)}
-  if(V.snap){V.pos.copy(vD);V.look.copy(vL);V.snap=false}else if(!paused){const k=1-Math.exp(-dt*(mode==='menu'?2:3.2));V.pos.lerp(vD,k);V.look.lerp(vL,k)}
+  if(V.snap){V.pos.copy(vD);V.look.copy(vL);V.snap=false}else if(!paused){const k=1-Math.exp(-dt*(mode==='menu'?2:3.2+0.35*Math.hypot(rb.vx,rb.vz)));V.pos.lerp(vD,k);V.look.lerp(vL,k)}
   V.cam.position.copy(V.pos);V.cam.lookAt(V.look);V.cam.updateMatrixWorld()}
  updateTags();
  /* HUD */
