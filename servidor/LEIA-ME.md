@@ -40,3 +40,9 @@ No plano grátis o servidor "dorme" depois de um tempo parado, e a primeira visi
 - `public/sons/`: os sons dos peidos.
 
 O jogo é o mesmo da página do claude.ai. Lá ele usa as salas do claude.ai; aqui usa o servidor.
+
+## Sons
+
+Os arquivos `bsb-*.mp3` em `public/sons/` vêm do BigSoundBank (https://bigsoundbank.com) e são de domínio público (CC0):
+peidos (Farts #0866, Flatulence #0111, #0240, #0241, #1031, Pony flatulence #1834, #1855, Prout'cochons #1692),
+riacho (Small Stream #0823) e splashes (Splash Big #1519, Splash Small #1529).
