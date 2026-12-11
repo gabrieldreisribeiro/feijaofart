@@ -1,0 +1,18 @@
+# Feijão a Jato no Render (Blueprint).
+# No render.com: New > Blueprint > escolha este repositório. O Render lê este arquivo
+# e cria o serviço com tudo já configurado; não precisa preencher os campos na mão.
+services:
+  - type: web
+    name: feijaofart
+    runtime: node
+    plan: free
+    rootDir: servidor            # o servidor e o jogo ficam nesta pasta
+    buildCommand: npm install
+    startCommand: node server.js # liga em 0.0.0.0 e usa a porta que o Render passar em PORT
+    healthCheckPath: /
+    autoDeploy: true             # cada git push no main atualiza o site
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: HOST
+        value: 0.0.0.0

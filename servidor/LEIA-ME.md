@@ -62,9 +62,11 @@ Ele mostra um endereço `https://alguma-coisa.trycloudflare.com`. Abra esse ende
 
 ## Deixar no ar de vez (Render, plano grátis)
 
+O jeito mais fácil: o repositório já tem o arquivo `render.yaml` na raiz, com tudo configurado (pasta `servidor`, `npm install`, `node server.js`, plano grátis). No render.com, clique em **New > Blueprint**, escolha o repositório e confirme. Se preferir configurar na mão, siga os passos abaixo.
+
 1. Suba a pasta `servidor` para um repositório no GitHub.
 2. No render.com: New, Web Service, escolha o repositório.
-3. Build command: `npm install`. Start command: `npm start`.
+3. Root Directory: `servidor`. Build command: `npm install`. Start command: `node server.js`. Instance type: Free.
 4. Quando terminar, o Render dá um endereço `https://...onrender.com`. Esse é o link do jogo.
 
 No plano grátis o servidor "dorme" depois de um tempo parado, e a primeira visita leva uns 30 a 50 segundos para acordar.
