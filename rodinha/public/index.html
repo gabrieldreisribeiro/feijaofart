@@ -961,7 +961,7 @@ const SINK=['Tchibum!','Caiu na água!','Splash!','Mergulhou!'];
 function boom(B){const rb=B.rb;for(let k=0;k<40;k++){const a=Math.random()*6.28,sp=3+Math.random()*5;puff(rb.x,0.8,rb.z,Math.cos(a)*sp,1+Math.random()*3,Math.sin(a)*sp,k%3?GAS:BROWN,2)}}
 function splat(B){const rb=B.rb;for(let k=0;k<26;k++){const a=Math.random()*6.28,sp=1+Math.random()*3;puff(rb.x+Math.cos(a),1.3,rb.z+Math.sin(a),Math.cos(a)*sp,1+Math.random()*2,Math.sin(a)*sp,k%4?BROWN:STINK,1.3)}}
 function die(B,msg){if(B.dead||mode!=='play')return;B.dead=true;B.deadT=1.4;B.deaths++;B.stun=0;B.boost=0;sPlop();boom(B);say(B,msg||SINK[B.deaths%4])}
-function respawnBoat(B){if(B.ko){const s0=Math.max(CPS[B.cp],Math.min(N-1,B.rb.s));B.ko=0;placeBoat(B,s0,0);B.inv=2;B.jy=0;B.jv=0;return}B.jy=0;B.jv=0;placeBoat(B,Math.min(CPS[B.cp]+3,N-1),(B.slot%4-1.5)*2.4);B.inv=2.6;crewOf(B).forEach(st=>{st.gas=1;st.lock=false})}
+function respawnBoat(B){B.lg=0;if(B.ko){const s0=Math.max(CPS[B.cp],Math.min(N-1,B.rb.s));B.ko=0;placeBoat(B,s0,0);B.inv=2;B.jy=0;B.jv=0;return}B.jy=0;B.jv=0;placeBoat(B,Math.min(CPS[B.cp]+3,N-1),(B.slot%4-1.5)*2.4);B.inv=2.6;crewOf(B).forEach(st=>{st.gas=1;st.lock=false})}
 function finish(B){if(mode!=='play')return;
  if(race){if(B.fin)return;B.fin=++finN;B.ft=clock;B.rb.vx=B.rb.vz=0;B.boost=0;
   if(B.fin===1){winner=B.i;toast('👑 '+teamLabel(B.i,true)+' venceu!')}else toast(teamLabel(B.i,true)+' chegou em '+B.fin+'º');sChime();
@@ -1264,7 +1264,7 @@ function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0});
  if(!held&&mode==='play'){updBoxes(dt);if(race){collideBoats();updItems(dt)}}
  boats.forEach(B=>{if(B.penT>0)B.penT=Math.max(0,B.penT-dt)})}
 function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt);let fx=B.fx,fz=B.fz;
- if(B.jy>0||B.jv>0){B.jv-=24*dt;B.jy=Math.max(0,B.jy+B.jv*dt);if(B.jy===0){B.jv=0;sLand()}}
+ if(B.jy>0||B.jv>0){const vg=slopeAt(rb.s)*(rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd));B.jv-=(B.lg===2?11:B.lg?15:24)*dt;B.jy=Math.max(0,B.jy+(B.jv-vg)*dt);if(B.jy===0){B.jv=0;B.lg=0;sLand()}}
  if(B.boost>0){B.boost-=dt;fx+=tx[rb.s]*16;fz+=tz[rb.s]*16}
  if(B.star>0){B.star=Math.max(0,B.star-dt);fx=fx*1.25+tx[rb.s]*11;fz=fz*1.25+tz[rb.s]*11}
  if(B.stun>0)B.stun-=dt;
@@ -1276,7 +1276,8 @@ function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt)
  for(const o of whirls){const dx=o.x-rb.x,dz=o.z-rb.z,d=Math.hypot(dx,dz);if(d<o.r&&d>0.01){const k=1-d/o.r;ax+=dx/d*6*k+dz/d*7*k*o.dir;az+=dz/d*6*k-dx/d*7*k*o.dir;rb.sw+=5*k*o.dir*dt}}
  rb.vx+=ax*dt;rb.vz+=az*dt;rb.x+=rb.vx*dt;rb.z+=rb.vz*dt;
  rb.s=locate(rb.x,rb.z,rb.s);
- if(!(B.jy>0)&&ramps.length){const i0=rb.s;for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=3+0.55*fw;B.rampT=T+0.6;sJump()}}}
+ if(!(B.jy>0)&&ramps.length){const i0=rb.s;for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=3+0.55*fw;B.lg=1;B.rampT=T+0.6;sJump()}}}
+ if(!(B.jy>0)){const i0=rb.s;for(const z of ZON){if(z.k!=='hill')continue;const cr=z.s0+Math.round(0.62*(z.s1-z.s0));if(i0>=cr&&i0<=cr+3&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>6){B.jy=0.02;B.jv=0.9*fw-2;B.lg=2;B.rampT=T+0.8;sJump();say(B,'voooou!')}}}}
  const i=rb.s,lat=(rb.x-cx[i])*nx[i]+(rb.z-cz[i])*nz[i],lim=W[i]/2+0.4-R;
  if(B.inv<=0&&!(B.star>0))for(const sp of SPK)if(i>=sp.a&&i<=sp.b&&(sp.sd===0||sp.sd===Math.sign(lat))&&Math.abs(lat)>W[i]/2-R-0.3)return die(B);
  const edge=B.inv<=0&&!(B.star>0);B.edge=0;
