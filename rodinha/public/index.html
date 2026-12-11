@@ -1264,7 +1264,7 @@ function physics(dt){const held=clock<0;boats.forEach(B=>{B.fx=0;B.fz=0});
  if(!held&&mode==='play'){updBoxes(dt);if(race){collideBoats();updItems(dt)}}
  boats.forEach(B=>{if(B.penT>0)B.penT=Math.max(0,B.penT-dt)})}
 function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt);let fx=B.fx,fz=B.fz;
- if(B.jy>0||B.jv>0){const vg=slopeAt(rb.s)*(rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd));B.jv-=(B.lg===2?11:B.lg?15:24)*dt;B.jy=Math.max(0,B.jy+(B.jv-vg)*dt);if(B.jy===0){B.jv=0;B.lg=0;sLand()}}
+ if(B.jy>0||B.jv>0){const vg=slopeAt(rb.s)*(rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd));B.jv-=(B.lg===2?14:B.lg?15:24)*dt;B.jy=Math.max(0,B.jy+(B.jv-vg)*dt);if(B.jy===0){B.jv=0;B.lg=0;sLand()}}
  if(B.boost>0){B.boost-=dt;fx+=tx[rb.s]*16;fz+=tz[rb.s]*16}
  if(B.star>0){B.star=Math.max(0,B.star-dt);fx=fx*1.25+tx[rb.s]*11;fz=fz*1.25+tz[rb.s]*11}
  if(B.stun>0)B.stun-=dt;
@@ -1277,7 +1277,7 @@ function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt)
  rb.vx+=ax*dt;rb.vz+=az*dt;rb.x+=rb.vx*dt;rb.z+=rb.vz*dt;
  rb.s=locate(rb.x,rb.z,rb.s);
  if(!(B.jy>0)&&ramps.length){const i0=rb.s;for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=3+0.55*fw;B.lg=1;B.rampT=T+0.6;sJump()}}}
- if(!(B.jy>0)){const i0=rb.s;for(const z of ZON){if(z.k!=='hill')continue;const cr=z.s0+Math.round(0.62*(z.s1-z.s0));if(i0>=cr&&i0<=cr+3&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>6){B.jy=0.02;B.jv=0.9*fw-2;B.lg=2;B.rampT=T+0.8;sJump();say(B,'voooou!')}}}}
+ if(!(B.jy>0)){const i0=rb.s;for(const z of ZON){if(z.k!=='hill')continue;const cr=z.s0+Math.round(0.62*(z.s1-z.s0));if(i0>=cr&&i0<=cr+3&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>6){B.jy=0.02;B.jv=Math.max(2,0.75*fw-1.5);B.lg=2;B.rampT=T+0.8;sJump()}}}}
  const i=rb.s,lat=(rb.x-cx[i])*nx[i]+(rb.z-cz[i])*nz[i],lim=W[i]/2+0.4-R;
  if(B.inv<=0&&!(B.star>0))for(const sp of SPK)if(i>=sp.a&&i<=sp.b&&(sp.sd===0||sp.sd===Math.sign(lat))&&Math.abs(lat)>W[i]/2-R-0.3)return die(B);
  const edge=B.inv<=0&&!(B.star>0);B.edge=0;
