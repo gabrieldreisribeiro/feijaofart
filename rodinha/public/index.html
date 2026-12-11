@@ -199,7 +199,7 @@ details.how .tip{background:#fff6e8}
   </div>
 
   <details class="how"><summary>Como jogar</summary>
-    <p class="tip">Segure o botão de empurrar pra andar e vire com esquerda e direita. Empurrar gasta fôlego: quando acaba, o bicho cansa e fica uns segundos sem empurrar.</p>
+    <p class="tip">Segure o botão de empurrar pra andar e vire com esquerda e direita.</p>
     <p class="tip">Pulo: passa por cima dos buracos e da cerca de espinhos. Faixas com setas aceleram a cadeira; subida pede mais força. Não tem parede: saiu da pista, cai na água.</p>
     <p class="tip">Caixas com <b>?</b> dão arma: bexiga d'água, torta na cara, bomba de confete, bexiga teleguiada, espuma escorregadia (fica pra trás), turbo e a estrela (invencível e rápida). Caixa com <b>!</b> é armadilha: pneu murcho ou escorregão.</p>
     <p class="small">Controle: analógico ou direcional vira, A ou RT empurra, Y ou LB pula, B ou X usa arma (dá pra trocar em Configurações).</p>
@@ -287,7 +287,7 @@ const MAPS=[
   rock:0x6a6a4a,ball:0x8a3a2a,spike:0xf6ecd6,abyss:['#020803','#1d3a1a'],whirl:0x2a4a1a}];
 let worldSeed=0;let MAP=0;try{const v=Math.round(+localStorage.getItem('rodinha-mapa'));if(v>=0&&v<MAPS.length)MAP=v}catch(e){}
 let seed=20261210;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const R=1.35,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,FP=11,TURN=2.5,K=1.1,CUR=3.4,GAS_USE=0.11,GAS_REGEN=0.3,WALK=2.6,MINSEP=0.8;
+const R=1.35,RS=R*0.82,N=1900,FIN_C=1255,FIN_R=N-45,F=6.8,FP=15,TURN=2.8,K=1.1,CUR=3.4,GAS_USE=0,GAS_REGEN=0.3,WALK=2.6,MINSEP=0.8;
 let FIN=FIN_C;
 const PL=[
  {name:'Tatá',kind:'tatu',what:'tatu',color:'#a08c74',keys:'A D · W',pitch:58},
@@ -928,7 +928,7 @@ function setupSeats(){seats.forEach(st=>{if(st.ch.parent)st.ch.parent.remove(st.
  const idx=TEAMS.map(()=>0);
  seats=PL.slice(0,nP).map((pl,i)=>{const b=teamOf(i),B=boats[b],m=B.m,j=idx[b]++,base=m===1?0:Math.PI/m,ch=animal(pl.kind,pl.color);B.crew.add(ch);
   const el=document.createElement('div');el.className='seat'+(race?' t'+b:'');
-  el.innerHTML=`<div class="row"><span class="dot" style="background:${pl.color}"></span><span class="nm">${pl.name}</span><span class="keys"></span></div><div class="bar"><i></i></div><small>fôlego cheio</small><div class="tb"><button data-k="l" aria-label="virar para a esquerda">◀</button><button data-k="f">empurra</button><button data-k="r" aria-label="virar para a direita">▶</button><button data-k="i">pula</button><button data-k="u">arma</button></div>`;
+  el.innerHTML=`<div class="row"><span class="dot" style="background:${pl.color}"></span><span class="nm">${pl.name}</span><span class="keys"></span></div><div class="bar" hidden><i></i></div><small>pronto</small><div class="tb"><button data-k="l" aria-label="virar para a esquerda">◀</button><button data-k="f">empurra</button><button data-k="r" aria-label="virar para a direita">▶</button><button data-k="i">pula</button><button data-k="u">arma</button></div>`;
   grp[b].appendChild(el);
   const st={b,phi:base+j*2*Math.PI/m,gas:1,lock:false,on:false,want:false,walking:false,emit:0,ch,bulge:0,ux:0,uz:-1,lv:1,iPrev:false,uPrev:false,touch:{l:false,r:false,f:false,i:false,u:false},el,fill:el.querySelector('i'),txt:el.querySelector('small'),keysEl:el.querySelector('.keys'),nmEl:el.querySelector('.nm'),tag:null,lastTxt:''};
   st.tag=document.createElement('div');st.tag.className='tag';st.tag.style.borderColor=pl.color;st.tag.style.display='none';$('#tags').appendChild(st.tag);
@@ -1276,8 +1276,8 @@ function physicsBoat(B,dt){const rb=B.rb;if(B.dmg>0)B.dmg=Math.max(0,B.dmg-5*dt)
  for(const o of whirls){const dx=o.x-rb.x,dz=o.z-rb.z,d=Math.hypot(dx,dz);if(d<o.r&&d>0.01){const k=1-d/o.r;ax+=dx/d*6*k+dz/d*7*k*o.dir;az+=dz/d*6*k-dx/d*7*k*o.dir;rb.sw+=5*k*o.dir*dt}}
  rb.vx+=ax*dt;rb.vz+=az*dt;rb.x+=rb.vx*dt;rb.z+=rb.vz*dt;
  rb.s=locate(rb.x,rb.z,rb.s);
- if(!(B.jy>0)&&ramps.length){const i0=rb.s;for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=3+0.55*fw;B.lg=1;B.rampT=T+0.6;sJump()}}}
- if(!(B.jy>0)){const i0=rb.s;for(const z of ZON){if(z.k!=='hill')continue;const cr=z.s0+Math.round(0.62*(z.s1-z.s0));if(i0>=cr&&i0<=cr+3&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>6){B.jy=0.02;B.jv=Math.max(2,0.75*fw-1.5);B.lg=2;B.rampT=T+0.8;sJump()}}}}
+ if(!(B.jy>0)&&ramps.length){const i0=rb.s;for(const r of ramps)if(i0>=r.s1-1&&i0<=r.s1+1&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>1.5){B.jy=r.h;B.jv=Math.min(8.5,3+0.55*fw);B.lg=1;B.rampT=T+0.6;sJump()}}}
+ if(!(B.jy>0)){const i0=rb.s;for(const z of ZON){if(z.k!=='hill')continue;const cr=z.s0+Math.round(0.62*(z.s1-z.s0));if(i0>=cr&&i0<=cr+3&&!(B.rampT>T)){const fw=rb.vx*Math.sin(rb.hd)+rb.vz*Math.cos(rb.hd);if(fw>6){B.jy=0.02;B.jv=Math.min(6.5,Math.max(2,0.75*fw-1.5));B.lg=2;B.rampT=T+0.8;sJump()}}}}
  const i=rb.s,lat=(rb.x-cx[i])*nx[i]+(rb.z-cz[i])*nz[i],lim=W[i]/2+0.4-R;
  if(B.inv<=0&&!(B.star>0))for(const sp of SPK)if(i>=sp.a&&i<=sp.b&&(sp.sd===0||sp.sd===Math.sign(lat))&&Math.abs(lat)>W[i]/2-R-0.3)return die(B);
  const edge=B.inv<=0&&!(B.star>0);B.edge=0;
@@ -1359,7 +1359,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
   st.ch.position.set(0,0.62,-0.12);st.ch.rotation.set(st.on?0.16+0.09*Math.sin(T*11+i):0,0,dizzy);
   fartKill(i);
   st.fill.style.width=(st.gas*100).toFixed(1)+'%';st.el.classList.toggle('on',st.on);st.el.classList.toggle('lock',st.lock);st.el.classList.toggle('low',!st.lock&&st.gas<0.3);
-  const txt=race&&B.fin?'chegou em '+B.fin+'º! assistindo':(B.stun>0?'tonto!':B.penT>0?(B.pen===1?'pneu murcho!':'escorregando!'):st.lock?'cansou, recuperando o fôlego':st.on?'empurrando':st.gas<1?'recuperando':'fôlego cheio');
+  const txt=race&&B.fin?'chegou em '+B.fin+'º! assistindo':(B.stun>0?'tonto!':B.penT>0?(B.pen===1?'pneu murcho!':'escorregando!'):st.on?'empurrando':'pronto');
   if(txt!==st.lastTxt){st.txt.textContent=txt;st.lastTxt=txt}});
  for(let i=seats.length;i<16;i++)fartKill(i);
  if(!paused){
