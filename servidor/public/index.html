@@ -577,6 +577,19 @@ function makeBoat(ti){const raft=new THREE.Group(),crew=new THREE.Group();scene.
  const cm=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.7),new THREE.MeshLambertMaterial({color:tc,side:THREE.DoubleSide}));cm.position.x=0.56;cloth.add(cm);
  return{i:ti,rb:{x:0,z:0,vx:0,vz:0,hd:0,spin:0,sw:0,s:CPS[0]},raft,crew,band,potG,sledG,aura:(()=>{const a=new THREE.Mesh(new THREE.TorusGeometry(R*1.18,0.16,8,40),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:0.85}));a.rotation.x=Math.PI/2;a.position.y=0.45;a.visible=false;raft.add(a);return a})(),star:0,flag,cloth,slot:0,pen:0,penT:0,cp:0,inv:0,dead:false,deadT:0,stun:0,item:0,boost:0,fin:0,deaths:0,hits:0,hitsSeen:undefined,m:0,mul:1,fx:0,fz:0}}
 const boats=TEAMS.map((t,i)=>makeBoat(i));
+/* boia de banana 3D (modelos/boia.glb) no lugar da panela. Medidas do modelo: piso em y=0,139 até raio 0,36, tubo até raio 0,51 e topo em 0,207.
+   Na escala 4,6 o piso fica em y=0,3 (onde os bichos pisam) e o topo do tubo em 0,61, como a borda da panela. No Polo Norte continua o trenó. */
+const BOIA_S=4.6;
+function strapShader(U){return sh=>{sh.uniforms.teamCol=U.teamCol;sh.uniforms.teamAmt=U.teamAmt;
+ sh.fragmentShader='uniform vec3 teamCol;uniform float teamAmt;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {vec3 t=diffuseColor.rgb;float L=dot(t,vec3(0.3,0.59,0.11));float r=max(t.r,0.001);float w=(1.0-smoothstep(0.36,0.46,L))*smoothstep(0.15,0.28,t.b/r)*smoothstep(1.15,1.35,r/max(t.g,0.001));
+  diffuseColor.rgb=mix(t,teamCol*(0.45+L*2.2),w*teamAmt);}`)}}
+if(THREE.GLTFLoader)new THREE.GLTFLoader().load('modelos/boia.glb',gl=>{
+ gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(mt.map){mt.map.encoding=THREE.LinearEncoding;mt.needsUpdate=true}}});
+ boats.forEach((B,i)=>{const p=gl.scene.clone(true),U={teamCol:{value:new THREE.Color(TEAMS[i].c)},teamAmt:{value:0}};
+  p.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.onBeforeCompile=strapShader(U)}});
+  p.scale.setScalar(BOIA_S);p.position.y=0.3-0.139*BOIA_S;
+  B.potG.children.forEach(c=>c.visible=false);B.potG.add(p);B.boiaU=U})},undefined,e=>console.warn('boia não carregou, fica a panela',e));
 const RED=new THREE.Color('#ff1e1e');
 function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color),M=c=>new THREE.MeshPhongMaterial({color:c,shininess:40});
  const bm=M(base),buttM=new THREE.MeshPhongMaterial({color:base.clone(),shininess:80}),S=r=>new THREE.SphereGeometry(r,16,12);
@@ -615,10 +628,17 @@ function animal(kind,color){const g=new THREE.Group(),base=new THREE.Color(color
 let MK=null;const mkPending=[],WHITE=new THREE.Color(1,1,1);
 function monkeyInto(g){const hat=g.userData.hat;g.children.slice().forEach(c=>{if(c!==hat)g.remove(c)});
  const m=MK.clone(true),inner=new THREE.Group();m.scale.setScalar(1.5);inner.add(m);g.add(inner);
- const P={},fur=[];m.traverse(o=>{if(o.name)P[o.name]=o;if(o.isMesh){o.material=o.material.clone();if(o.name!=='bunda'&&!/^olho/.test(o.name))fur.push(o.material)}});
+ const P={},fur=[],furU={furCol:{value:new THREE.Color()},furAmt:{value:0}};
+ m.traverse(o=>{if(o.name)P[o.name]=o;if(o.isMesh){o.material=o.material.clone();if(o.name!=='bunda'&&!/^olho/.test(o.name)){fur.push(o.material);o.material.onBeforeCompile=furShader(furU)}}});
  const eyes=[P.olho_esq,P.olho_dir];eyes.forEach(e=>e.userData.p0=e.position.clone());
  g.userData={mk:true,body:inner,inner,buttM:P.bunda.material,buttO:P.bunda,base:WHITE.clone(),orig:WHITE.clone(),bm:{color:new THREE.Color()},fur,eyes,pupils:[],
-  armL:P.braco_esq,armR:P.braco_dir,tail:P.rabo,head:P.cabeca,hat,hatY:1.4,hatS:1.6}}
+  armL:P.braco_esq,armR:P.braco_dir,tail:P.rabo,head:P.cabeca,hat,hatY:1.4,hatS:1.6,furU}}
+/* cor do pelo: troca só o marrom da textura (verde/vermelho entre ~0,3 e ~0,55) pela cor escolhida, mantendo a sombra.
+   A barriga, o rosto e as orelhas (claros, g/r > 0,6) e a boca e a língua (g/r < 0,27) ficam como estão. */
+function furShader(U){return sh=>{sh.uniforms.furCol=U.furCol;sh.uniforms.furAmt=U.furAmt;
+ sh.fragmentShader='uniform vec3 furCol;uniform float furAmt;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {vec3 t=diffuseColor.rgb;float gr=t.g/max(t.r,0.001);float w=smoothstep(0.26,0.32,gr)*(1.0-smoothstep(0.5,0.6,gr));
+  float L=dot(t,vec3(0.3,0.59,0.11))/0.42;diffuseColor.rgb=mix(t,min(furCol*L,vec3(1.0)),w*furAmt);}`)}}
 if(THREE.GLTFLoader)new THREE.GLTFLoader().load('modelos/macaco.glb',gl=>{
  gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;const mt=o.material;if(mt.map){mt.map.encoding=THREE.LinearEncoding;mt.needsUpdate=true}}});
  MK=gl.scene;mkPending.splice(0).forEach(monkeyInto);seats.forEach(st=>st.lookKey='')},undefined,e=>console.warn('macaco não carregou, ficam os bichos antigos',e));
@@ -644,7 +664,7 @@ function makeHat(h){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({
  return g}
 const DEFLOOK={c:0,h:0};
 function applyLook(st,lk,i){const u=st.ch.userData,c=COLS[lk.c]?new THREE.Color(COLS[lk.c]):u.orig;
- if(u.mk)u.fur.forEach(m=>m.color.copy(WHITE).lerp(c,COLS[lk.c]?0.45:0));else{u.base.copy(c);u.bm.color.copy(c)}
+ if(u.mk){u.furU.furCol.value.copy(c);u.furU.furAmt.value=COLS[lk.c]?1:0}else{u.base.copy(c);u.bm.color.copy(c)}
  if(u.hat){st.ch.remove(u.hat);u.hat=null}if(lk.h>0){u.hat=makeHat(lk.h);u.hat.position.set(0,u.hatY||1.45,0.04);u.hat.scale.setScalar(u.hatS||1);st.ch.add(u.hat)}
  st.lookKey=lk.c+'-'+lk.h;const col=COLS[lk.c]||PL[i].color;const d=st.el.querySelector('.dot');if(d)d.style.background=col;if(st.tag)st.tag.style.borderColor=col}
 
@@ -673,7 +693,7 @@ function addSegs(k,buf){const o=trimInfo(buf),sg={k,st:o.st,en:o.en,g:1};if(k[0]
 function loadSnd(k){fetch(SND[k]).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sndRaw[k]=b;decodeSnd(k)}}).catch(()=>{})}
 for(const k in SND)loadSnd(k);
 /* peidos: o servidor lista o que tiver em sons/peidos-curtos e sons/peidos-longos; sem servidor, usa a lista abaixo */
-fetch('sons-lista').then(r=>r.ok?r.json():Promise.reject()).catch(()=>({curtos:['peido-curto-2.mp3','peido-curto-3.mp3'],longos:['peido-longo.mp3','peido-longo-2.mp3']}))
+fetch('sons-lista').then(r=>r.ok?r.json():Promise.reject()).catch(()=>({curtos:['peido-curto-2.mp3','peido-curto-3.mp3','peido-curto-4.mp3','peido-curto-5.mp3','peido-curto-6.mp3'],longos:['peido-longo.mp3','peido-longo-2.mp3','peido-longo-3.mp3','peido-longo-4.mp3']}))
  .then(l=>{[['C','peidos-curtos',l.curtos],['L','peidos-longos',l.longos]].forEach(([p,d,fs])=>(fs||[]).forEach((f,n)=>{const k=p+n;SND[k]='sons/'+d+'/'+encodeURIComponent(f);loadSnd(k)}))});
 function decodeSnd(k){if(!AC||!sndRaw[k]||sndBuf[k])return;const b=sndRaw[k];sndRaw[k]=null;try{AC.decodeAudioData(b,buf=>{sndOff[k]=trimInfo(buf);sndBuf[k]=buf;addSegs(k,buf);if(k==='rio')waterSnd()},()=>{})}catch(e){}}
 /* pula o silêncio do começo do arquivo: o som começa onde a onda começa */
@@ -1148,7 +1168,7 @@ function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;T+=dt;padS
    if(B.penT>0&&B.pen===1&&Math.random()<dt*6)puff(rb.x+(Math.random()-0.5)*2,2.3,rb.z+(Math.random()-0.5)*2,0,0.8,0,STINK,0.7);
    if(B.boost>0&&mode==='play'){const s=rb.s;for(let q2=0;q2<2;q2++)puff(rb.x-tx[s]*2.4+(Math.random()-0.5),0.6,rb.z-tz[s]*2.4+(Math.random()-0.5),-tx[s]*7+(Math.random()-0.5)*2,0.6,-tz[s]*7+(Math.random()-0.5)*2,GAS,1.5)}}
   {const on=B.star>0&&!B.dead;B.aura.visible=on;if(on&&!paused){B.aura.scale.setScalar(1+0.08*Math.sin(T*14));B.aura.material.color.setHSL(0.12+0.05*Math.sin(T*9),1,0.6);if(Math.random()<dt*30)puff(rb.x+(Math.random()-0.5)*4,0.8+Math.random()*2,rb.z+(Math.random()-0.5)*4,0,1.2,0,GOLD,0.8)}}
-  B.raft.rotation.set(0,rb.hd+rb.spin,0);B.crew.rotation.set(0,rb.hd,0);if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
+  B.raft.rotation.set(0,rb.hd+rb.spin,0);B.crew.rotation.set(0,rb.hd,0);if(B.boiaU)B.boiaU.teamAmt.value=race?1:0;if(race)B.cloth.rotation.y=Math.sin(T*5+B.i)*0.35}
  /* bichos: andar, bunda vermelha conforme o gás acaba, olhos esbugalhados, cocô */
  seats.forEach((st,i)=>{const B=boats[st.b],lk=lookFor(i);if(st.lookKey!==lk.c+'-'+lk.h)applyLook(st,lk,i);
   const hu=st.ch.userData.hat;if(hu&&hu.userData.prop&&!paused)hu.userData.prop.rotation.y+=dt*(st.on?28:6);
